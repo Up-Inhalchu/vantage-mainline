@@ -49,6 +49,20 @@ adb shell su -c 'sh /data/local/tmp/vantage-dump.sh' > vantage-dump.txt 2>&1
 
 Send back `vantage-dump.txt`.
 
+## Termux variant (no adb)
+
+Run the same script directly on the phone from Termux:
+
+```sh
+cat > ~/vantage-dump.sh <<'EOF'
+# ... same commands as above ...
+EOF
+su -c 'sh /data/data/com.termux/files/home/vantage-dump.sh' \
+  > /sdcard/Download/vantage-dump.txt 2>&1
+```
+
+Then send `/sdcard/Download/vantage-dump.txt`.
+
 ## Bootloader (needs `fastboot` mode)
 
 ```sh
