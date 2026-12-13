@@ -57,3 +57,16 @@ fastboot reboot
 
 Even if the mainline kernel cannot mount `/data`, the data is still on the
 partition; flashing the stock boot images back restores the system.
+
+## Blind debugging (no UART)
+
+`fastboot boot out/boot-panic.img` boots a diagnostic image whose init
+panics on purpose (`hr.panic=1 panic=10`). On panic the kernel stores its
+dmesg in the ramoops record area and reboots after 10 s. Android then saves
+that record as `SYSTEM_LAST_KMSG` in `/data/system/dropbox`, which can be
+read over adb:
+
+```sh
+adb shell 'su -c "cat /data/system/dropbox/SYSTEM_LAST_KMSG@*.txt.gz"' > last.gz
+gunzip -c last.gz | less
+```

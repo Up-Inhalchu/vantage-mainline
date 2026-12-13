@@ -267,7 +267,18 @@ int main(void)
 
 	run_script("/init.sh");
 
-	if (cmdline_has("hr.diag")) {
+	if (cmdline_has("hr.panic")) {
+		int fd;
+
+		printf("init: hr.panic, panicking in 5s to keep the log in ramoops\n");
+		sleep(5);
+		sync();
+		fd = open("/proc/sysrq-trigger", O_WRONLY);
+		if (fd >= 0) {
+			write(fd, "c", 1);
+			close(fd);
+		}
+	} else if (cmdline_has("hr.diag")) {
 		printf("init: hr.diag, rebooting in 5s (log kept in ramoops)\n");
 		sleep(5);
 		sync();
