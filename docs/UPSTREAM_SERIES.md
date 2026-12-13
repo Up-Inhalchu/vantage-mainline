@@ -58,6 +58,23 @@ From v4 of patch 11 (full text):
 - splash framebuffer at `0xfc800000` (1264x2780)
 - CoreSight blocks disabled on production phones
 
+## linux-next status (2026-12-11, b9e6e52465c9)
+
+Already merged in linux-next:
+
+- Molokai TLMM (`drivers/pinctrl/qcom/pinctrl-molokai.c`)
+- Molokai GPU clock controller (`gpucc-kaanapali.c`, `qcom,molokai-gpucc`)
+- Adreno 829 (`a8xx_catalog.c`, chip id `0x44030a00`, `adreno_is_a829()`)
+
+Not yet in linux-next:
+
+- the Molokai interconnect providers
+- the Molokai/vantage DTS series itself
+
+`dts/upstream/kaanapali-motorola-vantage.dts` is the official vantage DTS
+adapted to `kaanapali.dtsi`; it compiles cleanly in linux-next and is used
+for the first mainline-next boot test until the full Molokai series lands.
+
 ## Consequence for this repository
 
 Our hand-built DTS and vendor-driver ports (ALOR GCC/TLMM/ICC/RPMh
