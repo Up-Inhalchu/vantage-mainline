@@ -53,6 +53,19 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 > Upstream survey: `docs/UPSTREAM.md`. Linux 7.4 has the generic Qualcomm
 > IP drivers but no ALOR SoC, no vantage board and no ILI97680A panel.
 
+## Kernel identity
+
+The kernel release name is:
+
+```
+7.4.0-rc6-halcyon_rain-aarch64
+```
+
+i.e. the package name `linux-halcyon_rain-aarch64-<version>`, the ARM64
+successor of the retired `amd64v3` stack. It is set with
+`CONFIG_LOCALVERSION="-halcyon_rain-aarch64"` in `configs/vantage_defconfig`
+(`CONFIG_LOCALVERSION_AUTO` is off so the name is deterministic).
+
 ## Device facts
 
 - Model: motorola signature, XT2603-1
