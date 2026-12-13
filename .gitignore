@@ -10,3 +10,4 @@ vmlinux.o
 Module.symvers
 modules.order
 System.map
+out/

@@ -1,0 +1,59 @@
+# Booting the mainline kernel without losing data
+
+The kernel lives in `boot` / `vendor_boot` / `init_boot`. User data lives in
+`userdata` / `metadata`. Flashing a kernel image **never** touches user data.
+
+## Prerequisites
+
+- Unlocked bootloader (`flashing_unlocked`)
+- `platform-tools` (`adb`, `fastboot`) on the host
+- Stock rollback images:
+  - `fw_vantage/boot.img`
+  - `fw_vantage/vendor_boot.img`
+  - `fw_vantage/init_boot_ksu.img` (current rooted init_boot)
+
+## Build the test images
+
+```sh
+./scripts/mkinitramfs.sh
+STOCK_VENDOR_BOOT=/path/to/fw_vantage/vendor_boot.img \
+  ./scripts/mkimage.sh /path/to/Image /path/to/alor-vantage.dtb
+```
+
+Outputs in `out/`: `boot.img`, `vendor_boot.img`, `initramfs.cpio.gz`.
+
+## Option A - zero-flash test (preferred)
+
+```sh
+fastboot boot out/boot.img
+```
+
+Nothing is written to the device. If it fails, reboot and the stock kernel
+is back. Note: `fastboot boot` uses the vendor_boot DTB that is currently
+installed, so this only fully tests our DTB after Option B has been done once.
+
+## Option B - flash boot + vendor_boot (still no data loss)
+
+```sh
+fastboot flash boot_a        out/boot.img
+fastboot flash vendor_boot_a out/vendor_boot.img
+fastboot reboot
+```
+
+## Rollback
+
+```sh
+fastboot flash boot_a        fw_vantage/boot.img
+fastboot flash vendor_boot_a fw_vantage/vendor_boot.img
+fastboot flash init_boot_a   fw_vantage/init_boot_ksu.img
+fastboot reboot
+```
+
+## Never do
+
+- `fastboot -w` / factory reset
+- `fastboot flash userdata ...` or `fastboot flash metadata ...`
+- erasing any partition
+
+Even if the mainline kernel cannot mount `/data`, the data is still on the
+partition; flashing the stock boot images back restores the system.

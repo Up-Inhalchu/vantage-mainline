@@ -86,6 +86,8 @@ vendor-drivers/   official ALOR driver sources (GCC/PINCTRL/ICC/CAMCC)
 scripts/          build and DTB extraction tools
 docs/PORTING.md   subsystem alignment matrix
 docs/UPSTREAM.md  what Linus/upstream already provides (and what it does not)
+docs/BOOT_TEST.md how to test the kernel without losing data
+docs/GPU.md       GPU stack decision
 ```
 
 ## Safety
