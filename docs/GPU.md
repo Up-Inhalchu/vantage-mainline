@@ -1,0 +1,48 @@
+# GPU stack decision (ALOR / vantage)
+
+The stock DTB describes the GPU as:
+
+```
+compatible = "qcom,adreno-gpu-gen8-9-0", "qcom,kgsl-3d0";
+reg = <0x3d00000 0x40000>, <0x3d50000 0x10000>,
+      <0x3d61000 0x3000>, <0x3d9e000 0x2000>;
+qcom,ubwc-mode = <6>;
+```
+
+So this is an Adreno A8xx-generation GPU (8 shader processors,
+"gpuss-0".."gpuss-7"), with the GPU clock controller at `3d90000`.
+
+## Options
+
+| Stack | Kernel | Userspace | Notes |
+|---|---|---|---|
+| Downstream | `kgsl` (`drivers/gpu/msm`) | Qualcomm Adreno blobs | Stock Android only; not mainline, cannot be used with 7.4 |
+| Mainline | `drm/msm` + `adreno` (`freedreno` kernel side) | Mesa **Freedreno** (GL/GLES) + **Turnip** (Vulkan) + libdrm | Target for this project |
+| Hybrid | `drm/msm` | vendor blobs | Not possible: the vendor blobs speak the kgsl ioctl ABI, not DRM/MSM |
+
+## Decision
+
+Use the mainline stack: **msm (kernel) + Freedreno + Turnip (Mesa)**.
+
+Why:
+
+- it is the only stack that works with a mainline 7.4 kernel;
+- 7.4 already has `a8xx_gpu.c` / `a8xx_catalog.c`, so the A8xx family is
+  supported in principle;
+- Freedreno and Turnip are open, so they can be fixed for this GPU instead
+  of being stuck on a blob.
+
+## What is still needed
+
+1. Port `gpucc-alor` (GPU clock controller, `3d90000`) and add it to DTS.
+2. Add the `gpu@3d00000` node with:
+   - `compatible = "qcom,adreno-...";` matching the real chip ID
+     (read `RBBM_PATCH_RELEASE`/chip id on hardware),
+   - GPUCC clocks/resets/power domains,
+   - `iommus` for the Adreno SMMU (`3da0000`),
+   - `operating-points-v2` from the stock power levels,
+   - `qcom,gmu`, zap-shader firmware from the stock firmware.
+3. Firmware: `a8xx_gmu.bin`, `a8xx_sqe.fw`, `a8xx_zap.mbn` equivalents must
+   be extracted from the stock image and accepted by the mainline firmware
+   loader names.
+4. Once `/dev/dri/card0` exists: build Mesa with Freedreno + Turnip and test.

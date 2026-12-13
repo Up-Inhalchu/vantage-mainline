@@ -49,7 +49,7 @@ Sources:
 | Panel | `qcom,mdss_dsi_mot_boe_ili97680A_678_1264x2780_dsc_cmd_v1..v4` | none | new panel driver/DT needed |
 | Audio | WCD939x / WCD9378 / WCD937x, LPASS | partial support | not wired |
 | Camera | downstream CSID/CCI | partial support | not wired |
-| GPU | `qcom,kgsl-3d0@3d00000` | downstream kgsl vs mainline msm | not wired |
+| GPU | `qcom,kgsl-3d0@3d00000` (A8xx) | `drm/msm` + `adreno` a8xx exists | not wired; plan: `docs/GPU.md` |
 
 ## Known blockers
 
