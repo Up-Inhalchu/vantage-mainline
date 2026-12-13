@@ -1,6 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-only
 if PINCTRL_MSM
 
+config PINCTRL_MOLOKAI
+	tristate "Qualcomm Molokai pin controller driver"
+	depends on ARM64 || COMPILE_TEST
+	default ARCH_QCOM
+	help
+	  This is the pinctrl, pinmux, pinconf and gpiolib driver for the
+	  Qualcomm TLMM block found on the Qualcomm Molokai (SM8845) platform.
+
+
 config PINCTRL_APQ8064
 	tristate "Qualcomm APQ8064 pin controller driver"
 	depends on ARM || COMPILE_TEST
