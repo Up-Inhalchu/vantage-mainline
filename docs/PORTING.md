@@ -40,7 +40,7 @@ Sources:
 | TCSR CC | `qcom,canoe-tcsrcc` at `1fd5044` | `qcom,sm8750-tcsr` | **same layout assumed**, wired for UFS qref / USB ref |
 | GPU CC | `qcom,alor-gpucc`, `clock-controller@3d90000` | sm8750 same address | not wired |
 | Video CC | `qcom,alor-videocc`, `clock-controller@20f0000` | sm8750 uses `aaf0000` | not wired |
-| Interconnect | `icc-alor.c`, `qcom,alor-*` | merged provider + ALOR node table | **compiled**; QoS/voters device-specific, boot test pending |
+| Interconnect | `icc-alor.c`, `qcom,alor-*` | merged provider + ALOR node table | **compiled + DTS wired** (clk_virt/mc_virt/aggre1/config/gem, UFS/USB votes); boot test pending |
 | UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; DTS node added |
 | UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; DTS node added |
 | USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | **DTS wired** with sm8750 compatibles; PHY tuning untested |

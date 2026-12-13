@@ -124,6 +124,7 @@ struct qcom_icc_node {
 	const struct qcom_icc_noc_ops *noc_ops;
 	u32 links[MAX_LINKS];
 	struct regmap *regmap;
+	bool disabled;
 	u16 num_links;
 	u16 channels;
 	u16 buswidth;

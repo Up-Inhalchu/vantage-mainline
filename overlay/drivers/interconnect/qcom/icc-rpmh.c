@@ -18,6 +18,15 @@
 #include "icc-rpmh.h"
 #include "qnoc-qos.h"
 
+static bool qcom_icc_voter_disabled(struct device *dev, const char *voter)
+{
+	if (!voter || !dev->of_node)
+		return true;
+
+	return of_property_match_string(dev->of_node, "qcom,disabled-voters",
+					voter) >= 0;
+}
+
 /* QNOC QoS */
 #define QOSGEN_MAINCTL_LO(p, qp)	(0x8 + (p->port_offsets[qp]))
 #define QOS_SLV_URG_MSG_EN_MASK		GENMASK(3, 3)
@@ -77,13 +86,18 @@ void qcom_icc_pre_aggregate(struct icc_node *node)
 	for (i = 0; i < qn->num_bcms; i++) {
 		struct bcm_voter *voter = qp->voter;
 
+		if (qn->bcms[i]->disabled)
+			continue;
+
 		if (qp->num_voters) {
 			int vi = qn->bcms[i]->voter_idx;
 
 			if (vi < 0 || vi >= qp->num_voters)
-				vi = 0;
+				continue;
 			voter = qp->voters[vi];
 		}
+		if (!voter)
+			continue;
 		qcom_icc_bcm_voter_add(voter, qn->bcms[i]);
 	}
 }
@@ -229,8 +243,8 @@ int qcom_icc_bcm_init(struct qcom_icc_bcm *bcm, struct device *dev)
 	size_t data_count;
 	int i;
 
-	/* BCM is already initialised*/
-	if (bcm->addr)
+	/* BCM is already initialised or belongs to a missing voter */
+	if (bcm->disabled || bcm->addr)
 		return 0;
 
 	bcm->addr = cmd_db_read_addr(bcm->name);
@@ -360,6 +374,8 @@ int qcom_icc_rpmh_probe(struct platform_device *pdev)
 			return -ENOMEM;
 
 		for (i = 0; i < qp->num_voters; i++) {
+			if (qcom_icc_voter_disabled(dev, desc->voters[i]))
+				continue;
 			qp->voters[i] = of_bcm_voter_get(qp->dev, desc->voters[i]);
 			if (IS_ERR(qp->voters[i]))
 				return PTR_ERR(qp->voters[i]);
@@ -373,19 +389,27 @@ int qcom_icc_rpmh_probe(struct platform_device *pdev)
 	for (i = 0; i < qp->num_bcms; i++) {
 		int vi = qp->bcms[i]->voter_idx;
 
+		if (qp->num_voters &&
+		    (vi < 0 || vi >= qp->num_voters ||
+		     !qp->voters[vi]))
+			qp->bcms[i]->disabled = true;
+	}
+
+	for (i = 0; i < qp->num_bcms; i++) {
+		int vi = qp->bcms[i]->voter_idx;
+
 		qcom_icc_bcm_init(qp->bcms[i], dev);
-		if (qp->num_voters) {
-			if (vi < 0 || vi >= qp->num_voters)
-				vi = 0;
+		if (qp->bcms[i]->disabled)
+			continue;
+		if (qp->num_voters)
 			qcom_icc_bcm_get_bw(qp->voters[vi], qp->bcms[i]);
-		} else {
+		else
 			qcom_icc_bcm_get_bw(qp->voter, qp->bcms[i]);
-		}
 	}
 
 	for (i = 0; i < num_nodes; i++) {
 		qn = qnodes[i];
-		if (!qn)
+		if (!qn || qn->disabled)
 			continue;
 
 		if (!qn->node) {

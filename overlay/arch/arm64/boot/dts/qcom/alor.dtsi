@@ -12,6 +12,7 @@
 #include <dt-bindings/clock/qcom,alor-gcc.h>
 #include <dt-bindings/clock/qcom,rpmh.h>
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interconnect/qcom,alor.h>
 #include <dt-bindings/phy/phy-qcom-qmp.h>
 #include <dt-bindings/soc/qcom,rpmh-rsc.h>
 
@@ -137,6 +138,61 @@
 		#size-cells = <2>;
 		dma-ranges = <0 0 0 0 0x10 0>;
 		ranges = <0 0 0 0 0x10 0>;
+
+		clk_virt: interconnect@0 {
+			compatible = "qcom,alor-clk_virt";
+			#interconnect-cells = <1>;
+			qcom,bcm-voter-names = "hlos";
+			qcom,bcm-voters = <&apps_bcm_voter>;
+			qcom,disabled-voters = "pcie_crm_hw_0";
+		};
+
+		mc_virt: interconnect@1 {
+			compatible = "qcom,alor-mc_virt";
+			#interconnect-cells = <1>;
+			qcom,bcm-voter-names = "hlos";
+			qcom,bcm-voters = <&apps_bcm_voter>;
+			qcom,disabled-voters = "cam_ife_0", "cam_ife_1", "cam_ife_2",
+					       "pcie_crm_hw_0", "disp_crm_sw_0",
+					       "disp_crm_hw_0", "disp_crm_hw_1",
+					       "disp_crm_hw_2", "disp_crm_hw_3",
+					       "disp_crm_hw_4", "disp_crm_hw_5",
+					       "disp_crm_hw_6", "disp_crm_hw_7",
+					       "disp_crm_hw_8";
+		};
+
+		aggre1_noc: interconnect@16e0000 {
+			compatible = "qcom,alor-aggre1_noc";
+			reg = <0 0x016e0000 0 0x16400>;
+			#interconnect-cells = <1>;
+			clocks = <&gcc GCC_AGGRE_UFS_PHY_AXI_CLK>,
+				 <&gcc GCC_AGGRE_USB3_PRIM_AXI_CLK>;
+			qcom,bcm-voter-names = "hlos";
+			qcom,bcm-voters = <&apps_bcm_voter>;
+		};
+
+		config_noc: interconnect@1600000 {
+			compatible = "qcom,alor-cnoc_cfg";
+			reg = <0 0x01600000 0 0x9200>;
+			#interconnect-cells = <1>;
+			qcom,bcm-voter-names = "hlos";
+			qcom,bcm-voters = <&apps_bcm_voter>;
+		};
+
+		gem_noc: interconnect@31100000 {
+			compatible = "qcom,alor-gem_noc";
+			reg = <0 0x31100000 0 0x153080>;
+			#interconnect-cells = <1>;
+			qcom,bcm-voter-names = "hlos";
+			qcom,bcm-voters = <&apps_bcm_voter>;
+			qcom,disabled-voters = "cam_ife_0", "cam_ife_1", "cam_ife_2",
+					       "pcie_crm_hw_0", "disp_crm_sw_0",
+					       "disp_crm_hw_0", "disp_crm_hw_1",
+					       "disp_crm_hw_2", "disp_crm_hw_3",
+					       "disp_crm_hw_4", "disp_crm_hw_5",
+					       "disp_crm_hw_6", "disp_crm_hw_7",
+					       "disp_crm_hw_8";
+		};
 
 		gcc: clock-controller@100000 {
 			compatible = "qcom,alor-gcc";
@@ -356,6 +412,10 @@
 					  "hs_phy_irq", "dp_hs_phy_irq",
 					  "dm_hs_phy_irq", "ss_phy_irq";
 
+			interconnects = <&aggre1_noc MASTER_USB3 &mc_virt SLAVE_EBI1>,
+					<&gem_noc MASTER_APPSS_PROC &config_noc SLAVE_USB3>;
+			interconnect-names = "usb-ddr", "apps-usb";
+
 			power-domains = <&gcc GCC_USB30_PRIM_GDSC>;
 
 			resets = <&gcc GCC_USB30_PRIM_BCR>;
@@ -417,6 +477,10 @@
 
 			resets = <&gcc GCC_UFS_PHY_BCR>;
 			reset-names = "rst";
+
+			interconnects = <&aggre1_noc MASTER_UFS_MEM &mc_virt SLAVE_EBI1>,
+					<&gem_noc MASTER_APPSS_PROC &config_noc SLAVE_UFS_MEM_CFG>;
+			interconnect-names = "ufs-ddr", "cpu-ufs";
 
 			power-domains = <&gcc GCC_UFS_PHY_GDSC>;
 
