@@ -2435,9 +2435,8 @@ static const struct of_device_id qmp_ufs_of_match_table[] = {
 	}, {
 		.compatible = "qcom,sm8750-qmp-ufs-phy",
 		.data = &sm8750_ufsphy_cfg,
-	},
-	/* ALOR/SM8845 uses the same Canoe QMP v4 UFS PHY IP. */
 	}, {
+		/* ALOR/SM8845 uses the same Canoe QMP v4 UFS PHY IP. */
 		.compatible = "qcom,ufs-phy-qmp-v4-canoe",
 		.data = &sm8750_ufsphy_cfg,
 	},
