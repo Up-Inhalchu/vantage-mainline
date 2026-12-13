@@ -90,6 +90,16 @@ the build/revision counter and lives in `configs/vantage_defconfig`
 - USB: `ssusb@a600000` / `dwc3@a600000`
 - PMIC: PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x
 
+## Two build lines
+
+| Line | Script | Purpose |
+|---|---|---|
+| 7.4 + PDS | `scripts/build.sh` | the `halcyon_rain-aarch64` kernel with the CachyOS PRJC/PDS scheduler, on the hand-ported vendor drivers |
+| linux-next | `scripts/build-next.sh` | hardware bring-up on the official Molokai/vantage upstream path (no PDS yet) |
+
+The upstream series supersedes the hand-built DTS; see
+`docs/UPSTREAM_SERIES.md`.
+
 ## Build
 
 Requirements: Linux 7.4-rc6 source tree, Clang/LLVM, make, bc, bison, flex,
