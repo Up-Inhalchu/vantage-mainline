@@ -16,15 +16,18 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 - [x] CachyOS PRJC 7.4 patch forward-ported to 7.4-rc6
       (two API differences fixed manually)
 - [x] `CONFIG_SCHED_ALT=y`, `CONFIG_SCHED_PDS=y`
-- [x] QCOM-only trimmed config: `configs/vantage_defconfig`
+- [x] QCOM-only trimmed config: `configs/vantage_defconfig` (Image ~32MB)
 - [x] Real DTBs extracted from the stock `vendor_boot.img` / `dtbo.img`
       (SoC `qcom,alor`, board `vantage`)
 - [x] ALOR TLMM pinctrl driver compiled into the kernel
 - [x] ALOR GCC clock driver compiled into the kernel
       (vdd-class currently stubbed)
+- [x] ALOR UFS PHY compatible (`qcom,ufs-phy-qmp-v4-canoe`) added to the
+      mainline QMP UFS PHY driver; Canoe calibration tables match
+- [ ] ALOR CAMCC (requires the vendor CRM/Taycan PLL framework; disabled)
 - [ ] ALOR interconnect (vendor `qcom_icc_node`/`qosbox` differ from 7.4;
       disabled for stability, source kept)
-- [ ] UFS / UFS PHY device tree, clocks, regulators
+- [ ] UFS / UFS PHY device tree, clock names, regulators
 - [ ] USB / DWC3 / QMP PHY
 - [ ] PMIC (PMK8850 / PM8550 / PM8010 / PMR735D / PMIH010x)
 - [ ] Display (downstream `sde-kms`, BOE ILI97680A 1264x2780)
