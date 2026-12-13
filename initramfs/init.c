@@ -37,6 +37,8 @@ static void mount_pseudo(void)
 	mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
 	mount("devpts", "/dev/pts", "devpts", 0, NULL);
 	mount("tmpfs", "/tmp", "tmpfs", 0, NULL);
+	mkdir("/sys/fs/pstore", 0755);
+	mount("pstore", "/sys/fs/pstore", "pstore", 0, NULL);
 }
 
 static void setup_console(void)
