@@ -12,6 +12,9 @@ qcom,ubwc-mode = <6>;
 So this is an Adreno A8xx-generation GPU (8 shader processors,
 "gpuss-0".."gpuss-7"), with the GPU clock controller at `3d90000`.
 
+Measured on the device: **Adreno 829**, max 1.15 GHz, available
+frequencies (MHz): 1150 1075 1025 975 891 795 732 714 660 589 496 403 301 195.
+
 ## Options
 
 | Stack | Kernel | Userspace | Notes |
