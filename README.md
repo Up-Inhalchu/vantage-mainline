@@ -43,6 +43,9 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 > Reference only: Motorola `kernel-common` 6.12.58 is used to compare
 > behavior and bindings. This project does **not** build the 6.12 vendor
 > kernel; the deliverable is mainline 7.4.
+>
+> Upstream survey: `docs/UPSTREAM.md`. Linux 7.4 has the generic Qualcomm
+> IP drivers but no ALOR SoC, no vantage board and no ILI97680A panel.
 
 ## Device facts
 
@@ -82,6 +85,7 @@ dts/              vendor_boot.dtb / dtbo_0.dtb decompiled from stock firmware
 vendor-drivers/   official ALOR driver sources (GCC/PINCTRL/ICC/CAMCC)
 scripts/          build and DTB extraction tools
 docs/PORTING.md   subsystem alignment matrix
+docs/UPSTREAM.md  what Linus/upstream already provides (and what it does not)
 ```
 
 ## Safety
