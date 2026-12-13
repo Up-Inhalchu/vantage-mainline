@@ -89,9 +89,11 @@ Done in the `vantage-mainline` 7.4 tree:
 - Adreno 829 catalog entry (chip id `0x44030a00`, `a829_nonctxt_regs`,
   `kaanapali_protect`), `adreno_is_a829()` and the GMU RSC bitmask change
 
+- Molokai interconnect providers (`molokai.c` from the ICC v2 series,
+  binding + header), compiled as `CONFIG_INTERCONNECT_QCOM_MOLOKAI=y`
+
 Pending:
 
-- Molokai interconnect providers (upstream ICC series)
 - GMU 829 firmware binding (`qcom,adreno-gmu-829.0`) - not needed on 7.4,
   which selects the GMU chip id from the catalog
 - ILI97680A panel driver + DSI1 on the 7.4 display stack
