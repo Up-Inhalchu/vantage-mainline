@@ -19,11 +19,17 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 - [x] QCOM-only trimmed config: `configs/vantage_defconfig` (Image ~32MB)
 - [x] Real DTBs extracted from the stock `vendor_boot.img` / `dtbo.img`
       (SoC `qcom,alor`, board `vantage`)
+- [x] Official `vantage` DTS source imported from Motorola
+      `kernel-devicetree` as the hardware reference
 - [x] ALOR TLMM pinctrl driver compiled into the kernel
 - [x] ALOR GCC clock driver compiled into the kernel
       (vdd-class currently stubbed)
 - [x] ALOR UFS PHY compatible (`qcom,ufs-phy-qmp-v4-canoe`) added to the
       mainline QMP UFS PHY driver; Canoe calibration tables match
+- [x] RPMh RSC / RPMh clock (`qcom,alor-rpmh-clk`) and SPMI PMIC arbiter
+      (`qcom,canoe-spmi-pmic-arb`) aligned with mainline
+- [x] GENI debug UART (`qcom,geni-debug-uart`) and generic UFS host
+      (`qcom,ufshc`) already match mainline
 - [ ] ALOR CAMCC (requires the vendor CRM/Taycan PLL framework; disabled)
 - [ ] ALOR interconnect (vendor `qcom_icc_node`/`qosbox` differ from 7.4;
       disabled for stability, source kept)
@@ -33,6 +39,10 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 - [ ] Display (downstream `sde-kms`, BOE ILI97680A 1264x2780)
 - [ ] Touch, audio, camera, GPU
 - [ ] Bootable boot.img / initramfs
+
+> Reference only: Motorola `kernel-common` 6.12.58 is used to compare
+> behavior and bindings. This project does **not** build the 6.12 vendor
+> kernel; the deliverable is mainline 7.4.
 
 ## Device facts
 

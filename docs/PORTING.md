@@ -16,12 +16,22 @@ Sources:
   - `include/dt-bindings/clock/qcom,alor-gcc.h`
 - Mainline Linux 7.4-rc6 `sm8750` / `sm8650` drivers are references only;
   they are not drop-in compatible.
+- Motorola `kernel-devicetree`, branch `android-17-release-a171wwh.15-43`:
+  the real `alor-vantage-*` DTS source, imported under
+  `dts/vendor-source/`.
+- Motorola `kernel-common`, branch `android-17-release-a171wwh.15-43`:
+  Linux 6.12.58, used **only as a behavioral reference**. No 6.12 kernel is
+  built by this project.
 
 ## Subsystems
 
 | Subsystem | Vendor node / driver | Mainline 7.4 | Status |
 |---|---|---|---|
 | Scheduler | N/A | CachyOS PRJC, PDS | **compiled** |
+| RPMh RSC | `rsc@18900000`, `qcom,rpmh-rsc` | generic `qcom,rpmh-rsc` | **matches** |
+| RPMh clock | `qcom,alor-rpmh-clk` | no alor | **ported**, C*A_E0 resources |
+| SPMI arbiter | `qcom,canoe-spmi-pmic-arb` | generic only | **compatible added** |
+| GENI debug UART | `qcom,geni-debug-uart` at `a9c000` | supported | **matches** |
 | TLMM pinctrl | `pinctrl-alor.c`, `qcom,alor-tlmm` | no alor | **ported, compiled**; vendor QUP/wake extensions removed |
 | GCC | `gcc-alor.c`, `qcom,alor-gcc`, `clock-controller@100000` | no alor | **compiled**; vdd-class stubbed, `clk_branch2_hw_ctl_ops` aliased |
 | Camera CC | `camcc-alor.c`, `qcom,alor-camcc` | no alor | **disabled**; needs vendor CRM/Taycan PLL framework |
@@ -29,7 +39,8 @@ Sources:
 | GPU CC | `qcom,alor-gpucc`, `clock-controller@3d90000` | sm8750 same address | not wired |
 | Video CC | `qcom,alor-videocc`, `clock-controller@20f0000` | sm8750 uses `aaf0000` | not wired |
 | Interconnect | `icc-alor.c`, `qcom,alor-*` | structs incompatible | **disabled**, source kept |
-| UFS | `ufshc@1d84000`, `ufsphy_mem@1d80000` | generic `qcom,ufshc` + Canoe QMP v4 PHY | driver layer aligned; DTS/clock names/regulators pending |
+| UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; interconnect provider pending |
+| UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; table matches |
 | USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | DTS pending |
 | PMIC | PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x | mostly supported | DTS pending |
 | Display | `qcom,sde-kms`, DSI v2.10 / PHY v7.2 | downstream sde vs mainline msm/dpu | not wired |
