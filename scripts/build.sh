@@ -15,6 +15,9 @@ find . -name '*.rej' -delete
 echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="
 cp -a "$HERE/overlay/." .
 
+echo "== applying kaanapali DSI1 patch =="
+patch -p1 --forward < "$HERE/patches/0002-kaanapali-dsi1.patch" || true
+
 echo "== installing vantage defconfig =="
 cp "$HERE/configs/vantage_defconfig" arch/arm64/configs/vantage_defconfig
 if [ -n "$REV" ]; then
