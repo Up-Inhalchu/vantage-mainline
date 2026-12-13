@@ -43,6 +43,7 @@ Sources:
 | UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; table matches |
 | USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | DTS pending |
 | PMIC | PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x | mostly supported | DTS pending |
+| RPMh regulators | `qcom,rpmh-vrm/arc-regulator` | per-PMIC container only | **ported** as `rpmh-regulator-alor`, compiled |
 | Display | `qcom,sde-kms`, DSI v2.10 / PHY v7.2 | downstream sde vs mainline msm/dpu | not wired |
 | Panel | `qcom,mdss_dsi_mot_boe_ili97680A_678_1264x2780_dsc_cmd_v1..v4` | none | new panel driver/DT needed |
 | Audio | WCD939x / WCD9378 / WCD937x, LPASS | partial support | not wired |
@@ -88,7 +89,7 @@ Sources:
 2. Bring up UFS + UFS PHY (initramfs).
 3. Bring up GENI UART (earlycon/console for blind debugging).
 4. Bring up USB DWC3/QMP (adb/serial).
-5. Bring up PMIC/SPMI/RPMh regulators.
+5. Bring up PMIC/SPMI/RPMh regulators (vendor binding driver now compiled).
 6. Interconnect, or temporary no-op nodes to avoid probe deferral.
 7. Display, touch, audio, camera, GPU.
 8. Only after all of the above: build a boot image, prefer `fastboot boot`
