@@ -75,6 +75,25 @@ Not yet in linux-next:
 adapted to `kaanapali.dtsi`; it compiles cleanly in linux-next and is used
 for the first mainline-next boot test until the full Molokai series lands.
 
+## Backport to 7.4 (this repository)
+
+Done in the `vantage-mainline` 7.4 tree:
+
+- `pinctrl-molokai.c` (TLMM) + Kconfig/Makefile
+- `gpucc-kaanapali.c`: Molokai PLL0 config, register offsets, compatible
+- `socinfo`: `QCOM_ID_SM8845` (685) in `qcom,ids.h` + soc_id table
+- `ubwc_config.c`, `qcom_pd_mapper.c`: Molokai entries
+- `kaanapali-motorola-vantage.dts`: the official board DTS on
+  `kaanapali.dtsi`, with the Molokai TLMM override and UART7 console
+
+Pending:
+
+- Adreno 829 catalog entry (`a829_nonctxt_regs`, chip id `0x44030a00`):
+  the upstream patch also relies on 7.5 MSM refactors
+  (`snapshot_block_list`, `ADRENO_8XX_GEN2`, ...), so it is ported last
+- Molokai interconnect providers (upstream ICC series)
+- GMU 829 firmware binding (`qcom,adreno-gmu-829.0`)
+
 ## Consequence for this repository
 
 Our hand-built DTS and vendor-driver ports (ALOR GCC/TLMM/ICC/RPMh
