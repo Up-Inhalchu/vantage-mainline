@@ -19,6 +19,12 @@ cp "$HERE/configs/vantage_defconfig" arch/arm64/configs/vantage_defconfig
 
 echo "== building =="
 make ARCH=arm64 LLVM=1 vantage_defconfig
-make ARCH=arm64 LLVM=1 -j"$(nproc)" Image
+
+grep -q 'alor-vantage.dtb' arch/arm64/boot/dts/qcom/Makefile || \
+	sed -i '/^dtb-\$(CONFIG_ARCH_QCOM)/a dtb-$(CONFIG_ARCH_QCOM) += alor-vantage.dtb' \
+		arch/arm64/boot/dts/qcom/Makefile
+
+make ARCH=arm64 LLVM=1 -j"$(nproc)" Image dtbs
 
 echo "== done: $KERNEL/arch/arm64/boot/Image =="
+echo "== dtb:  $KERNEL/arch/arm64/boot/dts/qcom/alor-vantage.dtb =="

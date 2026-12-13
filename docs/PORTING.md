@@ -39,9 +39,9 @@ Sources:
 | GPU CC | `qcom,alor-gpucc`, `clock-controller@3d90000` | sm8750 same address | not wired |
 | Video CC | `qcom,alor-videocc`, `clock-controller@20f0000` | sm8750 uses `aaf0000` | not wired |
 | Interconnect | `icc-alor.c`, `qcom,alor-*` | merged provider + ALOR node table | **compiled**; QoS/voters device-specific, boot test pending |
-| UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; interconnect provider pending |
-| UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; table matches |
-| USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | DTS pending |
+| UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; DTS node added |
+| UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; DTS node added |
+| USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | not wired |
 | PMIC | PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x | mostly supported | DTS pending |
 | RPMh regulators | `qcom,rpmh-vrm/arc-regulator` | per-PMIC container only | **ported** as `rpmh-regulator-alor`, compiled |
 | Display | `qcom,sde-kms`, DSI v2.10 / PHY v7.2 | downstream sde vs mainline msm/dpu | not wired |
@@ -78,10 +78,11 @@ Sources:
    as a reference.
 
 6. **Device tree**
-   The public `kernel-msm` repository does not ship
-   `arch/arm64/boot/dts/vendor/`. The real DTS only exists in the stock
-   DTB/DTBO, so the board description must be reconstructed from the
-   decompiled DTB.
+   A bring-up DTS now exists: `arch/arm64/boot/dts/qcom/alor.dtsi` and
+   `alor-vantage.dts` (cpus/psci/GIC/timer, TLMM, GCC, RPMh RSC + rpmhcc,
+   PDC, SPMI arbiter, debug UART, UFS + PHY, RPMh regulators). It compiles
+   to `alor-vantage.dtb`. Further nodes (USB, interconnect consumers,
+   display, ...) are added incrementally.
 
 ## Next steps
 

@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Motorola Signature (XT2603-1, "vantage") - ALOR bring-up board.
+ *
+ * Early bring-up device tree: debug UART, RPMh regulators and UFS only.
+ * Everything else stays disabled until the driver is ported.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
+#include "alor.dtsi"
+
+/ {
+	model = "Motorola Signature (vantage)";
+	compatible = "motorola,vantage", "qcom,alor-qrd", "qcom,alor";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	aliases {
+		serial0 = &uart;
+	};
+};
+
+&apps_rsc {
+	rpmh-regulator-l1i-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L1I_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_LPM
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 30000>;
+
+		L1I: vreg-pm8550ve-i-l1 {
+			regulator-name = "pm8550ve_i_l1";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <866000>;
+			regulator-max-microvolt = <958000>;
+			qcom,init-voltage = <912000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	rpmh-regulator-l2f-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L2F_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_LPM
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 30000>;
+
+		L2F: vreg-pm8550ve-f-l2 {
+			regulator-name = "pm8550ve_f_l2";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <1080000>;
+			regulator-max-microvolt = <1320000>;
+			qcom,init-voltage = <1200000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+			qcom,proxy-consumer-enable;
+			qcom,proxy-consumer-current = <16600>;
+		};
+	};
+
+	rpmh-regulator-l17b-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L17B_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_LPM
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 10000>;
+
+		L17B: vreg-pm-humu-l17 {
+			regulator-name = "pm_humu_l17";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <2504000>;
+			regulator-max-microvolt = <2504000>;
+			qcom,init-voltage = <2504000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	rpmh-regulator-l3f-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L3F_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_LPM
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 30000>;
+
+		L3F: vreg-pm8550ve-f-l3 {
+			regulator-name = "pm8550ve_f_l3";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1200000>;
+			qcom,proxy-consumer-enable;
+			qcom,proxy-consumer-current = <31000>;
+			qcom,init-voltage = <1200000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	rpmh-regulator-l1f-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L1F_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_RET
+					RPMH_REGULATOR_MODE_LPM
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 10000 30000>;
+
+		L1F: vreg-pm8550ve-f-l1 {
+			regulator-name = "pm8550ve_f_l1";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <1000000>;
+			regulator-max-microvolt = <1980000>;
+			qcom,init-voltage = <1200000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	rpmh-regulator-s4f-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "S4F_E0";
+		qcom,regulator-type = "pmic5-ftsmps";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_RET
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 50000>;
+
+		S4F: vreg-pm8550ve-f-s4 {
+			regulator-name = "pm8550ve_f_s4";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <1240000>;
+			regulator-max-microvolt = <1400000>;
+			qcom,init-voltage = <1304000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_RET>;
+		};
+	};
+};
+
+&uart {
+	status = "okay";
+};
+
+&ufs_mem_phy {
+	vdda-phy-supply = <&L1I>;
+	vdda-pll-supply = <&L2F>;
+
+	status = "okay";
+};
+
+&ufs_mem_hc {
+	reset-gpios = <&tlmm 205 GPIO_ACTIVE_LOW>;
+
+	vcc-supply = <&L17B>;
+	vcc-max-microamp = <1200000>;
+
+	vccq-supply = <&L3F>;
+	vccq-max-microamp = <1200000>;
+
+	status = "okay";
+};
