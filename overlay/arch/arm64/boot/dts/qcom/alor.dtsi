@@ -15,6 +15,8 @@
 #include <dt-bindings/interconnect/qcom,alor.h>
 #include <dt-bindings/phy/phy-qcom-qmp.h>
 #include <dt-bindings/soc/qcom,rpmh-rsc.h>
+#include <dt-bindings/spmi/spmi.h>
+#include <dt-bindings/input/input.h>
 
 / {
 	interrupt-parent = <&intc>;
@@ -586,6 +588,270 @@
 				#interrupt-cells = <4>;
 				#address-cells = <2>;
 				#size-cells = <0>;
+
+				pmk8550: pmic@0 {
+					compatible = "qcom,pmk8550", "qcom,spmi-pmic";
+					reg = <0 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pon@1300 {
+						compatible = "qcom,pm8998-pon";
+						reg = <0x1300 0x800>;
+
+						pwrkey {
+							compatible = "qcom,pmk8350-pwrkey";
+							interrupts = <0 0x13 0x7 IRQ_TYPE_EDGE_BOTH>;
+							linux,code = <KEY_POWER>;
+						};
+
+						resin {
+							compatible = "qcom,pmk8350-resin";
+							interrupts = <0 0x13 0x6 IRQ_TYPE_EDGE_BOTH>;
+							linux,code = <KEY_VOLUMEDOWN>;
+						};
+					};
+
+					rtc@6100 {
+						compatible = "qcom,pmk8350-rtc";
+						reg = <0x6100>, <0x6200>;
+						interrupts = <0 0x62 0x1 IRQ_TYPE_EDGE_RISING>;
+					};
+
+					pmk8550_gpios: gpio@b800 {
+						compatible = "qcom,pmk8550-gpio", "qcom,spmi-gpio";
+						reg = <0xb800>;
+						gpio-controller;
+						gpio-ranges = <&pmk8550_gpios 0 0 6>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8550: pmic@1 {
+					compatible = "qcom,pm8550", "qcom,spmi-pmic";
+					reg = <1 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8550_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <1 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pm8550_gpios: gpio@8800 {
+						compatible = "qcom,pm8550-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pm8550_gpios 0 0 12>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8550ve_d: pmic@3 {
+					compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+					reg = <3 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8550ve_d_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <3 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pm8550ve_d_gpios: gpio@8800 {
+						compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pm8550ve_d_gpios 0 0 8>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8550ve_f: pmic@5 {
+					compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+					reg = <5 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8550ve_f_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <5 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pm8550ve_f_gpios: gpio@8800 {
+						compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pm8550ve_f_gpios 0 0 8>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8550ve_g: pmic@6 {
+					compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+					reg = <6 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8550ve_g_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <6 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pm8550ve_g_gpios: gpio@8800 {
+						compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pm8550ve_g_gpios 0 0 8>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8550ve_i: pmic@8 {
+					compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+					reg = <8 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8550ve_i_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <8 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pm8550ve_i_gpios: gpio@8800 {
+						compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pm8550ve_i_gpios 0 0 8>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8550ve_j: pmic@9 {
+					compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+					reg = <9 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8550ve_j_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <9 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pm8550ve_j_gpios: gpio@8800 {
+						compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pm8550ve_j_gpios 0 0 8>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pm8010_e: pmic@4 {
+					compatible = "qcom,pm8010", "qcom,spmi-pmic";
+					reg = <4 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8010e_temp_alarm: temp-alarm@2400 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0x2400>;
+						interrupts = <4 0x24 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+				};
+
+				pm8010_m: pmic@c {
+					compatible = "qcom,pm8010", "qcom,spmi-pmic";
+					reg = <12 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8010m_temp_alarm: temp-alarm@2400 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0x2400>;
+						interrupts = <12 0x24 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+				};
+
+				pm8010_n: pmic@d {
+					compatible = "qcom,pm8010", "qcom,spmi-pmic";
+					reg = <13 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pm8010n_temp_alarm: temp-alarm@2400 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0x2400>;
+						interrupts = <13 0x24 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+				};
+
+				pmr735d: pmic@a {
+					compatible = "qcom,pmr735d", "qcom,spmi-pmic";
+					reg = <10 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pmr735d_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <10 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+
+					pmr735d_gpios: gpio@8800 {
+						compatible = "qcom,pmr735d-gpio", "qcom,spmi-gpio";
+						reg = <0x8800>;
+						gpio-controller;
+						gpio-ranges = <&pmr735d_gpios 0 0 2>;
+						#gpio-cells = <2>;
+						interrupt-controller;
+						#interrupt-cells = <2>;
+					};
+				};
+
+				pmih010x: pmic@7 {
+					compatible = "qcom,pmih010x", "qcom,spmi-pmic";
+					reg = <7 SPMI_USID>;
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					pmih010x_temp_alarm: temp-alarm@a00 {
+						compatible = "qcom,spmi-temp-alarm";
+						reg = <0xa00>;
+						interrupts = <7 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+						#thermal-sensor-cells = <0>;
+					};
+				};
 			};
 
 			spmi1_bus: spmi@c437000 {

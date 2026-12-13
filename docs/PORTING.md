@@ -44,7 +44,7 @@ Sources:
 | UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; DTS node added |
 | UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; DTS node added |
 | USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | **DTS wired** with sm8750 compatibles; PHY tuning untested |
-| PMIC | PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x | mostly supported | DTS pending |
+| PMIC | PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x | mostly supported | **DTS nodes added** (PON/RTC/GPIO/temp-alarm) |
 | RPMh regulators | `qcom,rpmh-vrm/arc-regulator` | per-PMIC container only | **ported** as `rpmh-regulator-alor`, compiled |
 | Display | `qcom,sde-kms`, DSI v2.10 / PHY v7.2 | downstream sde vs mainline msm/dpu | not wired |
 | Panel | `qcom,mdss_dsi_mot_boe_ili97680A_678_1264x2780_dsc_cmd_v1..v4` | none | new panel driver/DT needed |
