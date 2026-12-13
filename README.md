@@ -42,6 +42,8 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 - [ ] Display (downstream `sde-kms`, BOE ILI97680A 1264x2780)
 - [ ] Touch, audio, camera
 - [ ] GPU (`gpucc-alor` is not published by Motorola; see `docs/GPU.md`)
+- [ ] Android userspace for mainline DRM (`android/`): minigbm +
+      drm_hwcomposer + Turnip/Freedreno; requires a source-built Android
 - [ ] First boot on hardware
 
 > Reference only: Motorola `kernel-common` 6.12.58 is used to compare
