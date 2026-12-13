@@ -46,6 +46,11 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
       drm_hwcomposer + Turnip/Freedreno; requires a source-built Android
 - [ ] First boot on hardware
 
+> **Upstream status**: the device is being upstreamed as
+> `motorola,vantage` on `qcom,molokai` (SM8845, a Kaanapali derivative).
+> See `docs/UPSTREAM_SERIES.md` before starting new porting work - the
+> upstream series supersedes the hand-built DTS in this repo.
+>
 > Reference only: Motorola `kernel-common` 6.12.58 is used to compare
 > behavior and bindings. This project does **not** build the 6.12 vendor
 > kernel; the deliverable is mainline 7.4.
@@ -130,6 +135,7 @@ docs/PORTING.md   subsystem alignment matrix
 docs/UPSTREAM.md  what Linus/upstream already provides (and what it does not)
 docs/BOOT_TEST.md how to test the kernel without losing data
 docs/GPU.md       GPU stack decision
+docs/UPSTREAM_SERIES.md  the official Molokai/vantage patch series
 ```
 
 ## Safety
