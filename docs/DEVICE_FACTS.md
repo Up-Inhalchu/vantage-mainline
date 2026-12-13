@@ -14,8 +14,11 @@ These are measured values, not vendor DTS guesses.
 | secure boot | yes (production), `flashing_unlocked:SDP` |
 | verity | disabled |
 
-`ro.board.platform = canoe` confirms ALOR is a Canoe-family SoC, which is
-why the `sm8750` mainline drivers/tables are used as the reference.
+`ro.board.platform = canoe` is the vendor software platform name. The
+mainline family is **Molokai** (`qcom,molokai`), a derivative of
+**Kaanapali (SM8850)** - see `docs/UPSTREAM_SERIES.md`. Early work here used
+`sm8750` as a reference because of the vendor platform string; the upstream
+series is the authoritative description.
 
 ## CPU
 

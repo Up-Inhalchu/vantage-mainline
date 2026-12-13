@@ -1,5 +1,9 @@
 # ALOR / vantage mainline porting matrix
 
+> **Pivot (2026-12)**: the device is being upstreamed as `motorola,vantage`
+> on `qcom,molokai` (Kaanapali derivative). See `docs/UPSTREAM_SERIES.md`.
+> The vendor-based ports below remain a fallback; new work follows upstream.
+
 Sources:
 
 - Base DTB inside stock `vendor_boot.img`: `dts/vendor_boot.dts`
