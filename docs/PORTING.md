@@ -29,7 +29,7 @@ Sources:
 |---|---|---|---|
 | Scheduler | N/A | CachyOS PRJC, PDS | **compiled** |
 | CPU freq | `pdp_scmi_perf` over CPUCP mailbox | SCMI perf + `scmi-cpufreq` | **DTS wired** (perf power domains, no OPP table needed) |
-| Device tree | `alor.dtsi` + `alor-vantage.dts` | own bring-up DTS | **compiles** to `alor-vantage.dtb`; stock reserved-memory map imported (cmd-db, smem, firmware, ramoops) |
+| Device tree | `alor.dtsi` + `alor-vantage.dts` | own bring-up DTS | **compiles** to `alor-vantage.dtb`; stock reserved-memory map imported (cmd-db, smem, firmware, ramoops); CPU idle C4 |
 | RPMh RSC | `rsc@18900000`, `qcom,rpmh-rsc` | generic `qcom,rpmh-rsc` | **matches** |
 | RPMh clock | `qcom,alor-rpmh-clk` | no alor | **ported**, C*A_E0 resources |
 | SPMI arbiter | `qcom,canoe-spmi-pmic-arb` | generic only | **compatible added** |
@@ -42,6 +42,7 @@ Sources:
 | GPU CC | `qcom,alor-gpucc`, `clock-controller@3d90000` | sm8750 same address | not wired |
 | Video CC | `qcom,alor-videocc`, `clock-controller@20f0000` | sm8750 uses `aaf0000` | not wired |
 | Interconnect | `icc-alor.c`, `qcom,alor-*` | merged provider + ALOR node table | **compiled + DTS wired** (clk_virt/mc_virt/aggre1/config/gem, UFS/USB votes); boot test pending |
+| SMMU | `qcom,qsmmu-v500` at `15000000` | no qsmmu-v500 upstream | **blocked**; not needed for first boot |
 | UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; DTS node added |
 | UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; DTS node added |
 | USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | **DTS wired** with sm8750 compatibles; PHY tuning untested |

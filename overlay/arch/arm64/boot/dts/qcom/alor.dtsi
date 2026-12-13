@@ -315,6 +315,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x0>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 0>;
 			power-domain-names = "perf";
 		};
@@ -324,6 +325,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x100>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 0>;
 			power-domain-names = "perf";
 		};
@@ -333,6 +335,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x200>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 0>;
 			power-domain-names = "perf";
 		};
@@ -342,6 +345,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x300>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 0>;
 			power-domain-names = "perf";
 		};
@@ -351,6 +355,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x400>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 0>;
 			power-domain-names = "perf";
 		};
@@ -360,6 +365,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x500>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 0>;
 			power-domain-names = "perf";
 		};
@@ -369,6 +375,7 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x10000>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 1>;
 			power-domain-names = "perf";
 		};
@@ -378,8 +385,22 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x10100>;
 			enable-method = "psci";
+			cpu-idle-states = <&CPU_C4>;
 			power-domains = <&scmi_perf 1>;
 			power-domain-names = "perf";
+		};
+
+		idle-states {
+			entry-method = "psci";
+
+			CPU_C4: cpu-c4 {
+				compatible = "arm,idle-state";
+				idle-state-name = "ret";
+				entry-latency-us = <93>;
+				exit-latency-us = <129>;
+				min-residency-us = <560>;
+				arm,psci-suspend-param = <0x4>;
+			};
 		};
 
 		cpu-map {
