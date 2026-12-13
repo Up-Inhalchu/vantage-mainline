@@ -52,11 +52,11 @@ Sources:
 
 ## Known blockers
 
-1. **vdd-class**
-   Vendor `gcc-alor.c` depends on `struct clk_vdd_class_data`,
-   `DEFINE_VDD_REGULATORS` and regulator votes. The current tree only adds the
-   struct fields and empty stubs. Clocks register, but no voltage voting is
-   performed; heavy loads may be unstable.
+1. **vdd-class** (resolved)
+   The vendor `vdd-class.c` is now compiled into the tree and
+   `qcom_cc_really_probe()` calls `clk_regulator_init()` +
+   `clk_vdd_proxy_vote()` when a clock controller declares regulators.
+   `gcc-alor` supplies `vdd_cx`/`vdd_mx` from the RPMh ARC regulators.
 
 2. **Clock ops**
    `clk_branch2_hw_ctl_ops` is currently aliased to `clk_branch2_ops`.
@@ -86,7 +86,6 @@ Sources:
 
 ## Next steps
 
-1. Implement real vdd-class regulator voting (GCC stability).
 2. Bring up UFS + UFS PHY (initramfs).
 3. Bring up GENI UART (earlycon/console for blind debugging).
 4. Bring up USB DWC3/QMP (adb/serial).
