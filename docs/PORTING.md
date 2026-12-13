@@ -36,12 +36,13 @@ Sources:
 | GCC | `gcc-alor.c`, `qcom,alor-gcc`, `clock-controller@100000` | no alor | **compiled**; vdd-class stubbed, `clk_branch2_hw_ctl_ops` aliased |
 | Camera CC | `camcc-alor.c`, `qcom,alor-camcc` | no alor | **disabled**; needs vendor CRM/Taycan PLL framework |
 | Display CC | `qcom,alor-dispcc`, `clock-controller@9ba2000` | sm8750 uses `af00000` | not wired |
+| TCSR CC | `qcom,canoe-tcsrcc` at `1fd5044` | `qcom,sm8750-tcsr` | **same layout assumed**, wired for UFS qref / USB ref |
 | GPU CC | `qcom,alor-gpucc`, `clock-controller@3d90000` | sm8750 same address | not wired |
 | Video CC | `qcom,alor-videocc`, `clock-controller@20f0000` | sm8750 uses `aaf0000` | not wired |
 | Interconnect | `icc-alor.c`, `qcom,alor-*` | merged provider + ALOR node table | **compiled**; QoS/voters device-specific, boot test pending |
 | UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; DTS node added |
 | UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; DTS node added |
-| USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | not wired |
+| USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | **DTS wired** with sm8750 compatibles; PHY tuning untested |
 | PMIC | PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x | mostly supported | DTS pending |
 | RPMh regulators | `qcom,rpmh-vrm/arc-regulator` | per-PMIC container only | **ported** as `rpmh-regulator-alor`, compiled |
 | Display | `qcom,sde-kms`, DSI v2.10 / PHY v7.2 | downstream sde vs mainline msm/dpu | not wired |

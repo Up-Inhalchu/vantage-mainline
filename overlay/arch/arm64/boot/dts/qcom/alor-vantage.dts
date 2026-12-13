@@ -9,6 +9,7 @@
 /dts-v1/;
 
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/clock/qcom,sm8750-tcsr.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
 #include "alor.dtsi"
 
@@ -113,6 +114,44 @@
 		};
 	};
 
+	rpmh-regulator-l2i-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L2I_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_RET
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 30000>;
+
+		L2I: vreg-pm8550ve-i-l2 {
+			regulator-name = "pm8550ve_i_l2";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <720000>;
+			regulator-max-microvolt = <950000>;
+			qcom,init-voltage = <880000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+			qcom,proxy-consumer-enable;
+			qcom,proxy-consumer-current = <98000>;
+		};
+	};
+
+	rpmh-regulator-l3i-e0 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "L3I_E0";
+		qcom,regulator-type = "pmic5-ldo";
+		qcom,supported-modes = <RPMH_REGULATOR_MODE_LPM
+					RPMH_REGULATOR_MODE_HPM>;
+		qcom,mode-threshold-currents = <0 30000>;
+
+		L3I: vreg-pm8550ve-i-l3 {
+			regulator-name = "pm8550ve_i_l3";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <720000>;
+			regulator-max-microvolt = <950000>;
+			qcom,init-voltage = <880000>;
+			qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
 	rpmh-regulator-l3f-e0 {
 		compatible = "qcom,rpmh-vrm-regulator";
 		qcom,resource-name = "L3F_E0";
@@ -172,6 +211,24 @@
 };
 
 &uart {
+	status = "okay";
+};
+
+&usb_hsphy {
+	vdd-supply = <&L3I>;
+	vdda12-supply = <&L2F>;
+
+	status = "okay";
+};
+
+&usb_dp_qmpphy {
+	vdda-phy-supply = <&L2I>;
+	vdda-pll-supply = <&L2F>;
+
+	status = "okay";
+};
+
+&usb {
 	status = "okay";
 };
 
