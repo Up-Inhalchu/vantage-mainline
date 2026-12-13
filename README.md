@@ -5,10 +5,11 @@ Mainline Linux bring-up for the Motorola Signature `XT2603-1`
 
 Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 
-> **STATUS: NOT BOOTABLE. DO NOT FLASH.**
-> The tree currently only produces a compilable arm64 `Image` plus a few
-> ALOR drivers. UFS, USB, PMIC, display and the device tree are incomplete.
-> Flashing it would only bootloop the phone.
+> **STATUS: NO BOOT TEST YET.**
+> The tree builds a working arm64 `Image` and `alor-vantage.dtb`, plus
+> ready-to-pack `boot.img` / `vendor_boot.img` and an initramfs. Nothing
+> has been booted on the phone yet - the first test must be
+> `fastboot boot` (zero flash), see `docs/BOOT_TEST.md`.
 
 ## Progress
 
@@ -16,29 +17,32 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 - [x] CachyOS PRJC 7.4 patch forward-ported to 7.4-rc6
       (two API differences fixed manually)
 - [x] `CONFIG_SCHED_ALT=y`, `CONFIG_SCHED_PDS=y`
-- [x] QCOM-only trimmed config: `configs/vantage_defconfig` (Image ~32MB)
+- [x] QCOM-trimmed config: `configs/vantage_defconfig`
 - [x] Real DTBs extracted from the stock `vendor_boot.img` / `dtbo.img`
       (SoC `qcom,alor`, board `vantage`)
 - [x] Official `vantage` DTS source imported from Motorola
       `kernel-devicetree` as the hardware reference
 - [x] ALOR TLMM pinctrl driver compiled into the kernel
-- [x] ALOR GCC clock driver compiled into the kernel
-      (vdd-class currently stubbed)
+- [x] ALOR GCC clock driver compiled into the kernel, with real
+      vdd-class regulator voting wired into `qcom_cc_really_probe()`
 - [x] ALOR UFS PHY compatible (`qcom,ufs-phy-qmp-v4-canoe`) added to the
       mainline QMP UFS PHY driver; Canoe calibration tables match
 - [x] RPMh RSC / RPMh clock (`qcom,alor-rpmh-clk`) and SPMI PMIC arbiter
       (`qcom,canoe-spmi-pmic-arb`) aligned with mainline
-- [x] GENI debug UART (`qcom,geni-debug-uart`) and generic UFS host
-      (`qcom,ufshc`) already match mainline
-- [ ] ALOR CAMCC (requires the vendor CRM/Taycan PLL framework; disabled)
+- [x] Vendor RPMh regulator binding ported as `rpmh-regulator-alor`
 - [x] ALOR interconnect: vendor `alor.c` node table + `qnoc-qos` QoS +
       multi-voter provider merged into the 7.4 ICC core
-- [ ] UFS / UFS PHY device tree, clock names, regulators
-- [ ] USB / DWC3 / QMP PHY
-- [ ] PMIC (PMK8850 / PM8550 / PM8010 / PMR735D / PMIH010x)
+- [x] Bring-up DTS: `alor.dtsi` + `alor-vantage.dts`
+      (cpus/psci/GIC/timer, TLMM, GCC, TCSR, RPMh RSC + rpmhcc, PDC,
+      SPMI arbiter, debug UART, UFS + PHY, USB, RPMh regulators)
+- [x] Initramfs (static aarch64 init + shell) and Android boot /
+      vendor_boot v4 packer
+- [ ] ALOR CAMCC (requires the vendor CRM/Taycan PLL framework; disabled)
+- [ ] PMIC child devices (PMK8850 / PM8550 / PM8010 / PMR735D / PMIH010x)
 - [ ] Display (downstream `sde-kms`, BOE ILI97680A 1264x2780)
-- [ ] Touch, audio, camera, GPU
-- [ ] Bootable boot.img / initramfs
+- [ ] Touch, audio, camera
+- [ ] GPU (`gpucc-alor` is not published by Motorola; see `docs/GPU.md`)
+- [ ] First boot on hardware
 
 > Reference only: Motorola `kernel-common` 6.12.58 is used to compare
 > behavior and bindings. This project does **not** build the 6.12 vendor
@@ -62,28 +66,44 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 ## Build
 
 Requirements: Linux 7.4-rc6 source tree, Clang/LLVM, make, bc, bison, flex,
-pahole, lz4, zstd, cpio, rsync.
+pahole, lz4, zstd, cpio, rsync, zig (for the initramfs).
 
 ```bash
-./scripts/build.sh /path/to/linux-7.4-rc6
+./scripts/build.sh /path/to/linux-7.4-rc6          # Image + DTB
+./scripts/mkinitramfs.sh                            # out/initramfs.cpio.gz
+STOCK_VENDOR_BOOT=/path/to/vendor_boot.img \
+  ./scripts/mkimage.sh \
+    /path/to/linux-7.4-rc6/arch/arm64/boot/Image \
+    /path/to/linux-7.4-rc6/arch/arm64/boot/dts/qcom/alor-vantage.dtb
 ```
 
-The script:
+`scripts/build.sh`:
 
 1. applies `patches/0001-prjc-cachy-7.4.patch` (rejects allowed)
 2. overlays the 7.4-rc6 scheduler fixes and ALOR drivers from `overlay/`
 3. installs `configs/vantage_defconfig`
-4. builds `arch/arm64/boot/Image`
+4. builds `Image` and `dtbs`
+
+## Tools
+
+- `scripts/bootimg.py` - Android boot / vendor_boot v4 unpack and pack
+- `scripts/mkinitramfs.sh` - static init + shell initramfs (zig cc musl)
+- `scripts/mkimage.sh` - pack Image/DTB into boot + vendor_boot images
+- `scripts/super_extract.py` - read `super.img_sparsechunk.*` and extract
+  dynamic partitions (vendor, system, ...) without expanding the image
+- `scripts/erofs_extract.py` - minimal EROFS reader for the vendor partition
+- `scripts/extract_vendor_dtb.py`, `scripts/fdt_dump.py` - DTB tools
 
 ## Layout
 
 ```text
 patches/          original CachyOS PRJC 7.4 patch
 overlay/          files to copy into the kernel tree (includes 7.4-rc6 fixes)
-configs/          QCOM-only vantage_defconfig
+configs/          QCOM-trimmed vantage_defconfig
 dts/              vendor_boot.dtb / dtbo_0.dtb decompiled from stock firmware
+initramfs/        init.c for the bring-up initramfs
 vendor-drivers/   official ALOR driver sources (GCC/PINCTRL/ICC/CAMCC)
-scripts/          build and DTB extraction tools
+scripts/          build, image packing and extraction tools
 docs/PORTING.md   subsystem alignment matrix
 docs/UPSTREAM.md  what Linus/upstream already provides (and what it does not)
 docs/BOOT_TEST.md how to test the kernel without losing data
@@ -92,7 +112,7 @@ docs/GPU.md       GPU stack decision
 
 ## Safety
 
-- This repository is for offline bring-up only.
-- Do not build or flash a boot image until UFS, USB, PMIC and the device tree
-  are complete and verified.
-- The phone is still on stock Android + KernelSU; userdata has not been touched.
+- Kernel images never touch `userdata` / `metadata`; see `docs/BOOT_TEST.md`.
+- First hardware test must be `fastboot boot` (no flash).
+- The phone is still on stock Android + KernelSU; userdata has not been
+  touched.
