@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Build the ALOR/vantage mainline bring-up kernel.
+# Usage: ./scripts/build.sh /path/to/linux-7.4-rc6
+set -euo pipefail
+
+KERNEL=${1:?usage: $0 /path/to/linux-7.4-rc6}
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+cd "$KERNEL"
+
+echo "== applying CachyOS PRJC 7.4 patch (reject allowed) =="
+git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy-7.4.patch" || true
+find . -name '*.rej' -delete
+
+echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="
+cp -a "$HERE/overlay/." .
+
+echo "== installing vantage defconfig =="
+cp "$HERE/configs/vantage_defconfig" arch/arm64/configs/vantage_defconfig
+
+echo "== building =="
+make ARCH=arm64 LLVM=1 vantage_defconfig
+make ARCH=arm64 LLVM=1 -j"$(nproc)" Image
+
+echo "== done: $KERNEL/arch/arm64/boot/Image =="

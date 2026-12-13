@@ -1,0 +1,12 @@
+*.o
+*.ko
+*.dtb
+*.dts.tmp
+Image
+vmlinux
+vmlinux.o
+.config
+.config.old
+Module.symvers
+modules.order
+System.map
