@@ -86,13 +86,15 @@ Done in the `vantage-mainline` 7.4 tree:
 - `kaanapali-motorola-vantage.dts`: the official board DTS on
   `kaanapali.dtsi`, with the Molokai TLMM override and UART7 console
 
+- Adreno 829 catalog entry (chip id `0x44030a00`, `a829_nonctxt_regs`,
+  `kaanapali_protect`), `adreno_is_a829()` and the GMU RSC bitmask change
+
 Pending:
 
-- Adreno 829 catalog entry (`a829_nonctxt_regs`, chip id `0x44030a00`):
-  the upstream patch also relies on 7.5 MSM refactors
-  (`snapshot_block_list`, `ADRENO_8XX_GEN2`, ...), so it is ported last
 - Molokai interconnect providers (upstream ICC series)
-- GMU 829 firmware binding (`qcom,adreno-gmu-829.0`)
+- GMU 829 firmware binding (`qcom,adreno-gmu-829.0`) - not needed on 7.4,
+  which selects the GMU chip id from the catalog
+- ILI97680A panel driver + DSI1 on the 7.4 display stack
 
 ## Consequence for this repository
 
