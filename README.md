@@ -31,8 +31,8 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 - [x] GENI debug UART (`qcom,geni-debug-uart`) and generic UFS host
       (`qcom,ufshc`) already match mainline
 - [ ] ALOR CAMCC (requires the vendor CRM/Taycan PLL framework; disabled)
-- [ ] ALOR interconnect (vendor `qcom_icc_node`/`qosbox` differ from 7.4;
-      disabled for stability, source kept)
+- [x] ALOR interconnect: vendor `alor.c` node table + `qnoc-qos` QoS +
+      multi-voter provider merged into the 7.4 ICC core
 - [ ] UFS / UFS PHY device tree, clock names, regulators
 - [ ] USB / DWC3 / QMP PHY
 - [ ] PMIC (PMK8850 / PM8550 / PM8010 / PMR735D / PMIH010x)

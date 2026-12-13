@@ -50,7 +50,7 @@ qnoc-sm8450-objs			:= sm8450.o
 qnoc-sm8550-objs			:= sm8550.o
 qnoc-sm8650-objs			:= sm8650.o
 qnoc-sm8750-objs			:= sm8750.o
-qnoc-alor-objs			:= alor.o
+qnoc-alor-objs			:= alor.o qnoc-qos.o
 qnoc-x1e80100-objs			:= x1e80100.o
 icc-smd-rpm-objs			:= smd-rpm.o icc-rpm.o icc-rpm-clocks.o
 

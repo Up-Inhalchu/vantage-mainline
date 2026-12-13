@@ -38,7 +38,7 @@ Sources:
 | Display CC | `qcom,alor-dispcc`, `clock-controller@9ba2000` | sm8750 uses `af00000` | not wired |
 | GPU CC | `qcom,alor-gpucc`, `clock-controller@3d90000` | sm8750 same address | not wired |
 | Video CC | `qcom,alor-videocc`, `clock-controller@20f0000` | sm8750 uses `aaf0000` | not wired |
-| Interconnect | `icc-alor.c`, `qcom,alor-*` | structs incompatible | **disabled**, source kept |
+| Interconnect | `icc-alor.c`, `qcom,alor-*` | merged provider + ALOR node table | **compiled**; QoS/voters device-specific, boot test pending |
 | UFS host | `ufshc@1d84000`, `qcom,ufshc` | generic `qcom,ufshc` | **matches**; interconnect provider pending |
 | UFS PHY | `qcom,ufs-phy-qmp-v4-canoe` | Canoe QMP v4 | **compatible added**; table matches |
 | USB | `ssusb@a600000`, `dwc3@a600000` | `dwc3-qcom` / QMP | DTS pending |
@@ -63,9 +63,9 @@ Sources:
    `clk-branch.c` must be ported.
 
 3. **Interconnect**
-   7.4 and the vendor tree use fundamentally different `qcom_icc_node` and
-   `qcom_icc_qosbox` layouts. Compatible strings alone are not enough; the
-   ALOR node table and QoS registration must be rewritten.
+   The ALOR node table, `qnoc-qos` and multi-voter support are now merged
+   into the 7.4 provider for this device. This is a device-specific
+   extension; it has not been exercised on hardware yet.
 
 4. **Display**
    The vendor tree uses downstream `sde-kms`; mainline uses `msm`/`dpu`.
