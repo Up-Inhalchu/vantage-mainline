@@ -789,3 +789,7 @@
 
 	status = "okay";
 };
+
+&uart7 {
+	status = "okay";
+};

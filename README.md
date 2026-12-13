@@ -13,44 +13,35 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 
 ## Progress
 
-- [x] Linux 7.4-rc6 arm64 cross-build, `arch/arm64/boot/Image`
-- [x] CachyOS PRJC 7.4 patch forward-ported to 7.4-rc6
-      (two API differences fixed manually)
-- [x] `CONFIG_SCHED_ALT=y`, `CONFIG_SCHED_PDS=y`
-- [x] QCOM-trimmed config: `configs/vantage_defconfig`
-- [x] Real DTBs extracted from the stock `vendor_boot.img` / `dtbo.img`
-      (SoC `qcom,alor`, board `vantage`)
-- [x] Official `vantage` DTS source imported from Motorola
-      `kernel-devicetree` as the hardware reference
-- [x] ALOR TLMM pinctrl driver compiled into the kernel
-- [x] ALOR GCC clock driver compiled into the kernel, with real
-      vdd-class regulator voting wired into `qcom_cc_really_probe()`
-- [x] ALOR UFS PHY compatible (`qcom,ufs-phy-qmp-v4-canoe`) added to the
-      mainline QMP UFS PHY driver; Canoe calibration tables match
-- [x] RPMh RSC / RPMh clock (`qcom,alor-rpmh-clk`) and SPMI PMIC arbiter
-      (`qcom,canoe-spmi-pmic-arb`) aligned with mainline
-- [x] Vendor RPMh regulator binding ported as `rpmh-regulator-alor`
-- [x] ALOR interconnect: vendor `alor.c` node table + `qnoc-qos` QoS +
-      multi-voter provider merged into the 7.4 ICC core
-- [x] Bring-up DTS: `alor.dtsi` + `alor-vantage.dts`
-      (cpus/psci/GIC/timer, TLMM, GCC, TCSR, RPMh RSC + rpmhcc, PDC,
-      SPMI arbiter, debug UART, UFS + PHY, USB, RPMh regulators)
-- [x] Initramfs (static aarch64 init + shell) and Android boot /
-      vendor_boot v4 packer
-- [ ] ALOR CAMCC (requires the vendor CRM/Taycan PLL framework; disabled)
-- [ ] PMIC child devices (PMK8850 / PM8550 / PM8010 / PMR735D / PMIH010x)
-- [ ] Display (downstream `sde-kms`, BOE ILI97680A 1264x2780)
-- [ ] Touch, audio, camera
-- [ ] GPU (`gpucc-alor` is not published by Motorola; see `docs/GPU.md`)
-- [ ] Android userspace for mainline DRM (`android/`): minigbm +
-      drm_hwcomposer + Turnip/Freedreno; requires a source-built Android
-- [ ] First boot on hardware
+Verified offline:
 
-> **Upstream status**: the device is being upstreamed as
-> `motorola,vantage` on `qcom,molokai` (SM8845, a Kaanapali derivative).
-> See `docs/UPSTREAM_SERIES.md` before starting new porting work - the
-> upstream series supersedes the hand-built DTS in this repo.
->
+- [x] Linux 7.4-rc6 arm64 build with CachyOS PRJC/PDS
+- [x] Bring-up DTS `alor.dtsi` + `alor-vantage.dts` compiles
+- [x] Vendor drivers ported and compiled into 7.4: ALOR GCC (real
+      vdd-class voting), TLMM, RPMh clock, SPMI arbiter, UFS PHY,
+      interconnect, RPMh regulators, PMIC/PON/RTC/GPIO/temp-alarm,
+      ICE + UFS OPP, SCMI CPU frequency, USB, TCSR
+- [x] initramfs, boot/vendor_boot v4 packer, super/EROFS extractors
+- [x] Official upstream series located: `motorola,vantage` on
+      `qcom,molokai` (Venkat Yadlapati, 11 patches, in review)
+- [x] Official vantage DTS reconstructed losslessly and built on
+      `kaanapali.dtsi` in linux-next
+- [x] linux-next has Molokai TLMM, Molokai GPUCC and Adreno 829
+- [x] Backport to 7.4 started: `pinctrl-molokai.c` compiles and is enabled
+
+In progress:
+
+- [ ] Backport `molokai.dtsi` + the official vantage DTS onto 7.4's
+      `kaanapali.dtsi`
+
+Not done:
+
+- [ ] First boot on hardware
+- [ ] GPU, display, touch, audio, camera, charging
+- [ ] Full Molokai backport (GPUCC + A829 delta, PDC/socinfo/UBWC/
+      pd-mapper one-liners)
+- [ ] Android userspace for mainline DRM
+
 > Reference only: Motorola `kernel-common` 6.12.58 is used to compare
 > behavior and bindings. This project does **not** build the 6.12 vendor
 > kernel; the deliverable is mainline 7.4.
