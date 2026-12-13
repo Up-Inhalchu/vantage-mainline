@@ -9,6 +9,7 @@ DTB=${2:?usage: $0 Image alor-vantage.dtb [boot_ramdisk]}
 RAMDISK=${3:-$HERE/out/initramfs.cpio.gz}
 OUT=$HERE/out
 CMDLINE="console=ttyMSM0,115200n8 earlycon"
+[ -n "${DIAG:-}" ] && CMDLINE="$CMDLINE hr.diag=1"
 
 mkdir -p "$OUT"
 

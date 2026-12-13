@@ -225,6 +225,22 @@ static void run_line(char *line)
 		run(argv);
 }
 
+static int cmdline_has(const char *key)
+{
+	char buf[2048];
+	ssize_t n;
+	int fd = open("/proc/cmdline", O_RDONLY);
+
+	if (fd < 0)
+		return 0;
+	n = read(fd, buf, sizeof(buf) - 1);
+	close(fd);
+	if (n <= 0)
+		return 0;
+	buf[n] = '\0';
+	return strstr(buf, key) != NULL;
+}
+
 static void run_script(const char *path)
 {
 	char line[1024];
@@ -250,6 +266,13 @@ int main(void)
 	printf("\n== ALOR/vantage bring-up init ==\n");
 
 	run_script("/init.sh");
+
+	if (cmdline_has("hr.diag")) {
+		printf("init: hr.diag, rebooting in 5s (log kept in ramoops)\n");
+		sleep(5);
+		sync();
+		reboot(RB_AUTOBOOT);
+	}
 
 	for (;;) {
 		printf("vantage# ");
