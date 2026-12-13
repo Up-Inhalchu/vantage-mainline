@@ -3,7 +3,8 @@
 # Usage: ./scripts/build.sh /path/to/linux-7.4-rc6
 set -euo pipefail
 
-KERNEL=${1:?usage: $0 /path/to/linux-7.4-rc6}
+KERNEL=${1:?usage: $0 /path/to/linux-7.4-rc6 [rN]}
+REV=${2:-}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$KERNEL"
 
@@ -16,6 +17,10 @@ cp -a "$HERE/overlay/." .
 
 echo "== installing vantage defconfig =="
 cp "$HERE/configs/vantage_defconfig" arch/arm64/configs/vantage_defconfig
+if [ -n "$REV" ]; then
+	sed -i "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=\"-halcyon_rain-aarch64-$REV\"/" \
+		arch/arm64/configs/vantage_defconfig
+fi
 
 echo "== building =="
 make ARCH=arm64 LLVM=1 vantage_defconfig

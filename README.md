@@ -58,13 +58,20 @@ Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 The kernel release name is:
 
 ```
-7.4.0-rc6-halcyon_rain-aarch64
+linux-halcyon_rain-aarch64-7.4.0-rc6-r1
+└──────── package name ───────┘ └version┘└rev┘
+uname -r: 7.4.0-rc6-halcyon_rain-aarch64-r1
 ```
 
-i.e. the package name `linux-halcyon_rain-aarch64-<version>`, the ARM64
-successor of the retired `amd64v3` stack. It is set with
-`CONFIG_LOCALVERSION="-halcyon_rain-aarch64"` in `configs/vantage_defconfig`
-(`CONFIG_LOCALVERSION_AUTO` is off so the name is deterministic).
+The ARM64 successor of the retired `amd64v3` stack. The revision (`rN`) is
+the build/revision counter and lives in `configs/vantage_defconfig`
+(`CONFIG_LOCALVERSION`). Bump it for a new build, or pass it explicitly:
+
+```sh
+./scripts/build.sh /path/to/linux-7.4-rc6 r2
+```
+
+`CONFIG_LOCALVERSION_AUTO` is off so the name is deterministic.
 
 ## Device facts
 
