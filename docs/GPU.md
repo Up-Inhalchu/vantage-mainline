@@ -27,6 +27,11 @@ frequencies (MHz): 1150 1075 1025 975 891 795 732 714 660 589 496 403 301 195.
 
 Use the mainline stack: **msm (kernel) + Freedreno + Turnip (Mesa)**.
 
+Status update: Adreno 829 support (`compatible = "qcom,adreno-44030a00"`,
+GMU `qcom,adreno-gmu-829.0`) and the Molokai GPUCC are already being posted
+upstream in dedicated series (see `docs/UPSTREAM_SERIES.md`). Follow those
+instead of writing a GPUCC from scratch.
+
 Why:
 
 - it is the only stack that works with a mainline 7.4 kernel;
