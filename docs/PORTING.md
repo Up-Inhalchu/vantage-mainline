@@ -28,6 +28,7 @@ Sources:
 | Subsystem | Vendor node / driver | Mainline 7.4 | Status |
 |---|---|---|---|
 | Scheduler | N/A | CachyOS PRJC, PDS | **compiled** |
+| CPU freq | `pdp_scmi_perf` over CPUCP mailbox | SCMI perf + `scmi-cpufreq` | **DTS wired** (perf power domains, no OPP table needed) |
 | Device tree | `alor.dtsi` + `alor-vantage.dts` | own bring-up DTS | **compiles** to `alor-vantage.dtb`; stock reserved-memory map imported (cmd-db, smem, firmware, ramoops) |
 | RPMh RSC | `rsc@18900000`, `qcom,rpmh-rsc` | generic `qcom,rpmh-rsc` | **matches** |
 | RPMh clock | `qcom,alor-rpmh-clk` | no alor | **ported**, C*A_E0 resources |
