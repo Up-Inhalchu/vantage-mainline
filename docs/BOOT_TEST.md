@@ -70,3 +70,12 @@ read over adb:
 adb shell 'su -c "cat /data/system/dropbox/SYSTEM_LAST_KMSG@*.txt.gz"' > last.gz
 gunzip -c last.gz | less
 ```
+
+## Built-in DTB handoff (no vendor_boot flash)
+
+With `CONFIG_ARM64_FDT_HANDOFF=y` the kernel Image embeds
+`kaanapali-motorola-vantage.dtb`. When the bootloader passes the stock
+vendor tree (root compatible contains `qcom,alor` / `qcom,molokai`), the
+kernel keeps the bootloader's memory map, reserved regions and initrd but
+boots with the built-in tree instead. This makes `fastboot boot` test the
+real device tree without touching any partition.

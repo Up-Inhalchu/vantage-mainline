@@ -27,7 +27,8 @@ Verified offline:
 - [x] Official vantage DTS reconstructed losslessly and built on
       `kaanapali.dtsi` in linux-next
 - [x] linux-next has Molokai TLMM, Molokai GPUCC and Adreno 829
-- [x] Backport to 7.4 started: `pinctrl-molokai.c` compiles and is enabled
+- [x] Backport to 7.4: Molokai TLMM, GPUCC, socinfo, UBWC, pd-mapper, Adreno 829, Molokai interconnect
+- [x] `ARM64_FDT_HANDOFF`: the 7.4 Image embeds our DTB and can boot it while keeping the bootloader memory map/initrd
 
 In progress:
 
