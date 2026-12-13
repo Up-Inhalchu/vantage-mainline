@@ -798,3 +798,71 @@
 	compatible = "qcom,molokai-tlmm";
 	gpio-ranges = <&tlmm 0 0 206>;
 };
+
+&aggre_noc {
+	compatible = "qcom,molokai-aggre1-noc";
+	reg = <0 0x016e0000 0 0x16400>;
+	clocks = <&gcc GCC_AGGRE_UFS_PHY_AXI_CLK>,
+		 <&gcc GCC_AGGRE_USB3_PRIM_AXI_CLK>;
+};
+
+&clk_virt {
+	compatible = "qcom,molokai-clk-virt";
+};
+
+&cnoc_main {
+	compatible = "qcom,molokai-cnoc-main";
+};
+
+&config_noc {
+	compatible = "qcom,molokai-cnoc-cfg";
+	reg = <0 0x01600000 0 0x9200>;
+};
+
+&gem_noc {
+	compatible = "qcom,molokai-gem-noc";
+};
+
+&lpass_ag_noc {
+	compatible = "qcom,molokai-lpass-ag-noc";
+};
+
+&lpass_lpiaon_noc {
+	compatible = "qcom,molokai-lpass-lpiaon-noc";
+};
+
+&lpass_lpicx_noc {
+	compatible = "qcom,molokai-lpass-lpicx-noc";
+};
+
+&mc_virt {
+	compatible = "qcom,molokai-mc-virt";
+};
+
+&mmss_noc {
+	compatible = "qcom,molokai-mmss-noc";
+	reg = <0 0x01780000 0 0x7d400>;
+};
+
+&nsp_noc {
+	compatible = "qcom,molokai-nsp-noc";
+	reg = <0 0x260c0000 0 0x1c080>;
+};
+
+&pcie_noc {
+	compatible = "qcom,molokai-pcie-anoc";
+};
+
+&system_noc {
+	compatible = "qcom,molokai-system-noc";
+};
+
+&soc {
+	aggre2_noc: interconnect@1700000 {
+		compatible = "qcom,molokai-aggre2-noc";
+		reg = <0 0x01700000 0 0x22400>;
+		qcom,bcm-voters = <&apps_bcm_voter>;
+		#interconnect-cells = <2>;
+		clocks = <&rpmhcc RPMH_IPA_CLK>;
+	};
+};

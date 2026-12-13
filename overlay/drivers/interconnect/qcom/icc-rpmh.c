@@ -377,8 +377,14 @@ int qcom_icc_rpmh_probe(struct platform_device *pdev)
 			if (qcom_icc_voter_disabled(dev, desc->voters[i]))
 				continue;
 			qp->voters[i] = of_bcm_voter_get(qp->dev, desc->voters[i]);
-			if (IS_ERR(qp->voters[i]))
+			if (IS_ERR(qp->voters[i])) {
+				/* Not described in this device tree: no BCM vote */
+				if (PTR_ERR(qp->voters[i]) == -ENODEV) {
+					qp->voters[i] = NULL;
+					continue;
+				}
 				return PTR_ERR(qp->voters[i]);
+			}
 		}
 	} else {
 		qp->voter = of_bcm_voter_get(qp->dev, NULL);
