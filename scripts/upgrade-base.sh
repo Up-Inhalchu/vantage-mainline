@@ -8,16 +8,33 @@
 # of the two PRJC-touched scheduler files), builds and verifies.
 set -euo pipefail
 
-TAG=${1:?usage: $0 <git tag, e.g. v7.4-rc7> [rN]}
+SRC=${1:?usage: $0 <git tag | local .zip/.tar.gz> [rN]}
 REV=${2:-r1}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-NAME=linux-${TAG#v}
-DEST=${DEST:-$(dirname "$HERE")/$NAME}
+PARENT=$(dirname "$HERE")
 
-if [ ! -d "$DEST/.git" ]; then
-	echo "== cloning $TAG into $DEST =="
-	git clone --depth 1 --branch "$TAG" \
-		https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$DEST"
+if [ -f "$SRC" ]; then
+	# Local archive, e.g. the GitHub "archive/refs/tags/v7.4-rc7.zip".
+	echo "== extracting $(basename "$SRC") =="
+	case "$SRC" in
+	*.zip) unzip -q -o "$SRC" -d "$PARENT" ;;
+	*.tar.gz|*.tgz) tar -xzf "$SRC" -C "$PARENT" ;;
+	*.tar.xz) tar -xJf "$SRC" -C "$PARENT" ;;
+	*) echo "unsupported archive: $SRC" >&2; exit 1 ;;
+	esac
+	# The archive holds one top-level directory.
+	DEST=$(find "$PARENT" -maxdepth 1 -type d -name 'linux-7.4*' -newer "$SRC" | head -1)
+	[ -n "$DEST" ] || DEST=$(find "$PARENT" -maxdepth 1 -type d -name 'linux-7.4*' | sort | tail -1)
+	TAG=local
+else
+	TAG=$SRC
+	NAME=linux-${TAG#v}
+	DEST=${DEST:-$PARENT/$NAME}
+	if [ ! -f "$DEST/Makefile" ]; then
+		echo "== cloning $TAG into $DEST =="
+		git clone --depth 1 --branch "$TAG" \
+			https://github.com/torvalds/linux "$DEST"
+	fi
 fi
 
 echo "== building $TAG =="
