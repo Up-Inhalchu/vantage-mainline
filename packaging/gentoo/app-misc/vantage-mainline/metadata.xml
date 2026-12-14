@@ -6,10 +6,11 @@
 		<name>Halcyon Rain</name>
 	</maintainer>
 	<longdescription>
-		Cross-built mainline Linux for the Motorola Signature (XT2603-1,
-		SM8845 / Molokai): 7.4-rc7 with the CachyOS PRJC/PDS scheduler, the
-		official Molokai/vantage device tree and the board drivers, plus a
-		ready boot.img, vendor_boot.img and initramfs for fastboot testing.
+		Cross-builds an arm64 mainline Linux (7.4-rc7 with CachyOS
+		PRJC/PDS) for the Motorola Signature phone (XT2603-1, SM8845 /
+		Molokai) and installs the kernel, board DTB and fastboot images
+		under /usr/share/vantage-mainline. This is a device artifact
+		package, not a kernel for the build machine.
 	</longdescription>
 	<upstream>
 		<remote-id type="github">Up-Inhalchu/vantage-mainline</remote-id>

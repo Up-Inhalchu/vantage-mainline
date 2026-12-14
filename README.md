@@ -71,10 +71,12 @@ The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 ## Build (Portage)
 
 ```sh
-emerge -1 sys-kernel/linux-halcyon_rain-aarch64
+emerge -1 app-misc/vantage-mainline
 ```
 
-Packaged in the local overlay (copy in `packaging/gentoo/`); see
+Packaged in the local overlay as `app-misc/vantage-mainline` (copy in
+`packaging/gentoo/`); it cross-builds arm64 phone images on an x86_64 host
+and installs them under `/usr/share/vantage-mainline`. See
 `docs/GENTOO.md`. The same tree can be built by hand with
 `scripts/build.sh`.
 
