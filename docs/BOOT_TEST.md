@@ -73,8 +73,10 @@ gunzip -c last.gz | less
 
 ## Built-in DTB handoff (no vendor_boot flash)
 
-With `CONFIG_ARM64_FDT_HANDOFF=y` the kernel Image embeds
-`kaanapali-motorola-vantage.dtb`. Following the upstream
+With `CONFIG_ARM64_FDT_HANDOFF=y` the kernel Image embeds the device tree
+named by `CONFIG_ARM64_FDT_HANDOFF_DTB` (default
+`kaanapali-motorola-vantage.dtb`; set it to `alor-vantage.dtb` to boot the
+vendor-derived tree instead). Following the upstream
 `fdt-handoff.yaml` binding, the built-in tree carries:
 
 ```

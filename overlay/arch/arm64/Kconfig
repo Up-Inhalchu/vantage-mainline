@@ -2567,6 +2567,15 @@ config ARM64_FDT_HANDOFF
 	  description, boot with the built-in tree instead, keeping the
 	  bootloader's memory map, reserved regions and initramfs.
 
+config ARM64_FDT_HANDOFF_DTB
+	string "Device tree to build into the kernel for the handoff"
+	depends on ARM64_FDT_HANDOFF
+	default "kaanapali-motorola-vantage.dtb"
+	help
+	  File name (inside arch/arm64/boot/dts/qcom) of the device tree that
+	  is built into the kernel image and booted instead of the vendor
+	  tree described by /chosen/fdt-handoff.
+
 config ARM64_ACPI_PARKING_PROTOCOL
 	bool "Enable support for the ARM64 ACPI parking protocol"
 	depends on ACPI

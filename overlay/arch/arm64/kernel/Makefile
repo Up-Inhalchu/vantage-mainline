@@ -93,6 +93,21 @@ subdir- += vdso vdso32
 
 obj-$(CONFIG_ARM64_FDT_HANDOFF) += vantage-dtb.o
 
-$(obj)/vantage-dtb.o: $(srctree)/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
-$(srctree)/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb: FORCE
-	$(Q)$(MAKE) $(build)=arch/arm64/boot/dts arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
+handoff-dtb := arch/arm64/boot/dts/qcom/$(CONFIG_ARM64_FDT_HANDOFF_DTB)
+
+$(obj)/vantage-dtb.S: $(srctree)/$(handoff-dtb) FORCE
+	$(call if_changed,handoff_dtb)
+
+$(srctree)/$(handoff-dtb): FORCE
+	$(Q)$(MAKE) $(build)=arch/arm64/boot/dts $(handoff-dtb)
+
+quiet_cmd_handoff_dtb = WRAP    $@
+      cmd_handoff_dtb = { \
+		echo '/* generated from $(handoff-dtb) */'; \
+		printf '\t.section .dtb.init.rodata,"a"\n'; \
+		printf '\t.balign 32\n'; \
+		printf '\t.incbin "$(srctree)/$(handoff-dtb)"\n'; \
+		printf '\t.balign 32\n'; \
+	} > $@
+
+targets += vantage-dtb.S
