@@ -50,6 +50,15 @@ else
 	patch -p1 --forward < "$HERE/patches/0005-panic-after.patch"
 fi
 
+if [ -n "${BRINGUP:-}" ]; then
+	echo "== applying early pstore/ramoops probe (0006, bring-up) =="
+	if grep -q 'pure_initcall(ramoops_init)' fs/pstore/ram.c; then
+		echo "   already applied"
+	else
+		patch -p1 --forward < "$HERE/patches/0006-pstore-ram-early-init.patch"
+	fi
+fi
+
 echo "== installing vantage defconfig =="
 cp "${CONFIG_FILE:-$HERE/configs/vantage_defconfig}" arch/arm64/configs/vantage_defconfig
 if [ -n "$REV" ]; then

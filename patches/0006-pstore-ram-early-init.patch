@@ -1,0 +1,44 @@
+--- a/fs/pstore/ram.c
++++ b/fs/pstore/ram.c
+@@ -19,6 +19,7 @@
+ #include <linux/slab.h>
+ #include <linux/compiler.h>
+ #include <linux/of.h>
++#include <linux/of_platform.h>
+ #include <linux/of_address.h>
+ #include <linux/mm.h>
+ 
+@@ -981,12 +982,30 @@
+ 
+ 	ramoops_register_dummy();
+ 	ret = platform_driver_register(&ramoops_driver);
+-	if (ret != 0)
++	if (ret != 0) {
+ 		ramoops_unregister_dummy();
++		return ret;
++	}
+ 
+-	return ret;
++#ifdef CONFIG_OF
++	/*
++	 * Bring-up: probe the DT ramoops node right away instead of waiting
++	 * for of_platform_default_populate_init() (arch_initcall_sync), so
++	 * pstore can capture crashes in core_initcall/postcore_initcall.
++	 */
++	{
++		struct device_node *node;
++
++		node = of_find_compatible_node(NULL, NULL, "ramoops");
++		if (node) {
++			of_platform_device_create(node, NULL, NULL);
++			of_node_put(node);
++		}
++	}
++#endif
++	return 0;
+ }
+-postcore_initcall(ramoops_init);
++pure_initcall(ramoops_init);
+ 
+ static void __exit ramoops_exit(void)
+ {

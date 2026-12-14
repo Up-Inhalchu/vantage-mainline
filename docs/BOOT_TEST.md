@@ -125,9 +125,14 @@ vendor DTB is used (stock-DTB baseline). `CONFIG_PANIC_ON_OOPS=y` and
 `CONFIG_PANIC_TIMEOUT=10` are also compiled in as defaults.
 
 ```sh
-CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
   ./scripts/build.sh /path/to/linux-7.4-rc7 r0
 ```
+
+`BRINGUP=1` also applies `patches/0006-pstore-ram-early-init.patch`, which
+probes the DT `ramoops` node from `pure_initcall` instead of waiting for
+`of_platform_default_populate_init()` (`arch_initcall_sync`). That lets
+pstore capture crashes inside `core_initcall` (e.g. the RPMh probe).
 
 ## USB console (`hr.usb`)
 
