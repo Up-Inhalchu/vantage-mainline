@@ -58,6 +58,9 @@ Kernel side:
   14-point GPU OPP table.
 - Display: BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes),
   Kaanapali DSI1 controller/PHY, simple-framebuffer passthrough.
+- Touch: Goodix Berlin GT9916 on SPI4 (`goodix_berlin_spi`), reset on
+  TLMM 161, IRQ on TLMM 55, supplies L4B/L14B added to the PM8550
+  regulator container.
 - `ARM64_FDT_HANDOFF`: the Image embeds our DTB and boots it over the
   vendor tree, keeping the bootloader memory map/reservations/initrd
   (upstream `chosen/fdt-handoff` binding).
@@ -93,7 +96,10 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
 3. **Display pipeline** - panel driver exists; DPU/DSI glue untested.
 4. **GPU firmware** - `gen80900_*` must be extracted from the stock vendor
    partition with `scripts/fetch_firmware.sh` and installed.
-5. **Audio, camera, video, Wi-Fi/BT, charging UI** - not started; many
+5. **Touch** - device tree and driver are in place but untested; the
+   vendor IRQ flags differ (falling edge) and reset polarity must be
+   confirmed on hardware.
+6. **Audio, camera, video, Wi-Fi/BT, charging UI** - not started; many
    components need the LPASS/ADSP/SPSS remoteprocs and pmic-glink, which
    are built-in now but untested.
 
