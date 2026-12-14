@@ -160,6 +160,18 @@ with "early EOF" after ~130 MB). A background retry loop is running; the
 tooling above is ready so the upgrade is one command once the source is on
 disk. Until then rc6 stays the tested base.
 
+The PRJC patch itself does **not** rebase cleanly onto rc7: 140 hunks in 36
+files (all scheduler integration points) reject there, while rc6 only has 2.
+So the project keeps two lines:
+
+| Line | Base | Scheduler | Use |
+|---|---|---|---|
+| deliverable | rc6 | PRJC/PDS | the `halcyon_rain-aarch64` kernel |
+| bring-up | rc7 | plain CFS (`configs/vantage_defconfig.cfs`) | newest upstream drivers |
+
+Rebuilding rc7 with PRJC needs the patch rebased (or a dedicated porting
+pass); shipping a half-applied scheduler is not acceptable.
+
 Deliberately still on **rc6** for the pending hardware boot test: the image
 under test and the release name are already verified on the phone, and
 switching base invalidates that comparison for no functional gain. Move to
