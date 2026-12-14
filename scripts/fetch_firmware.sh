@@ -12,7 +12,10 @@ set -euo pipefail
 ZIP=${1:?usage: $0 <stock-firmware.zip> [outdir]}
 OUT=${2:-$PWD/firmware}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-WORK=$(mktemp -d)
+# The super chunks are ~17 GB, so work next to the zip (real filesystem),
+# not in /tmp, which is a small tmpfs on many systems.
+WORK=${WORKDIR:-$(dirname "$(readlink -f "$ZIP")")/.fw-work}
+mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
 WANT="gen80900_gmu.bin gen80900_sqe.fw gen80900_aqe.fw zap.mbn zap.mdt"
