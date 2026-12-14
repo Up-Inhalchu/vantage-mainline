@@ -55,8 +55,8 @@ make ARCH=arm64 LLVM=1 vantage_defconfig
 
 for dtb in alor-vantage kaanapali-motorola-vantage; do
 	grep -q "$dtb.dtb" arch/arm64/boot/dts/qcom/Makefile || \
-		sed -i "/^dtb-\$(CONFIG_ARCH_QCOM)/a dtb-$(CONFIG_ARCH_QCOM) += $dtb.dtb" \
-			arch/arm64/boot/dts/qcom/Makefile
+		printf 'dtb-$(CONFIG_ARCH_QCOM) += %s.dtb\n' "$dtb" \
+			>> arch/arm64/boot/dts/qcom/Makefile
 done
 
 make ARCH=arm64 LLVM=1 -j"$(nproc)" Image dtbs
