@@ -68,22 +68,29 @@ The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 | **7.4-rc7 + PDS** | `scripts/build.sh` | the deliverable kernel |
 | linux-next | `scripts/build-next.sh` | reference for the official upstream path |
 
-## Build (Portage)
+## Build
+
+The build host (Gentoo amd64v3) only needs ordinary packages; nothing in
+this repository is packaged for Portage.
 
 ```sh
-emerge -1 app-misc/vantage-mainline
+emerge -1 \
+	llvm-core/clang llvm-core/lld llvm-core/llvm dev-lang/zig \
+	sys-devel/bc sys-devel/bison sys-devel/flex \
+	app-arch/cpio app-arch/lz4 app-arch/zstd app-arch/gzip \
+	net-misc/rsync dev-build/make dev-util/pahole \
+	sys-libs/ncurses sys-libs/zlib dev-libs/openssl dev-lang/python
 ```
 
-Packaged in the local overlay as `app-misc/vantage-mainline` (copy in
-`packaging/gentoo/`); it cross-builds arm64 phone images on an x86_64 host
-and installs them under `/usr/share/vantage-mainline`. See
-`docs/GENTOO.md`. The same tree can be built by hand with
-`scripts/build.sh`.
+Any atom missing from the main tree lives in `guru`, `gentoo-zh` or the
+CachyOS overlay already configured in `repos.conf`; `emerge -s <name>`
+finds it. Then clone this repository:
 
-## Build (manual)
+```sh
+git clone https://github.com/Up-Inhalchu/vantage-mainline
+```
 
-Requirements: a Linux 7.4-rc6 source tree, Clang/LLVM, make, bc, bison,
-flex, pahole, lz4, zstd, cpio, rsync, zig (initramfs), Python 3.
+## Building the kernel
 
 ```bash
 ./scripts/build.sh /path/to/linux-7.4-rc6          # Image + DTBs
@@ -150,6 +157,7 @@ rollback image.
 | `scripts/mkinitramfs.sh` | static initramfs (shell, `hr.panic`, `hr.usb`) |
 | `scripts/mkimage.sh` | pack Image + DTB into boot/vendor_boot |
 | `scripts/next-test.sh` | one test round incl. pstore report |
+| `scripts/adb-net.sh` | reconnect adb over Wi-Fi after a reboot |
 | `scripts/pstore_report.sh` | summarise a mainline boot log |
 | `scripts/verify.sh` | built-tree sanity checks |
 | `scripts/selftest.sh` | regression checks for the tools themselves |

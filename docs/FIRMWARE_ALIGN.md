@@ -21,11 +21,12 @@ Inspected: `vendor_a` from `super.img` of the A171SWVH.21-16-16-2 package
 
 ## What is NOT in the vendor partition
 
-- ADSP/CDSP firmware (`adsp.mdt`, `cdsp.mdt`, ...): `/dsp`,
-  `/firmware_mnt/image` are empty in `vendor_a`; the DSP images live on the
-  `dsp`/`modem` partitions (package ships `radio.img` for the modem, no
-  separate dsp image). For audio/DSP bring-up, capture the `dsp` partition
-  from the phone (`dd` in a root shell) or unpack `radio.img`.
+- ADSP/CDSP firmware (`adsp.*`, `cdsp.*`, `modem.*`): on this device
+  `/vendor/firmware_mnt` is the **modem partition** (`sdd31`), so the DSP
+  images live there, not in `vendor_a`. They were pulled from the phone's
+  root shell into `fw_vantage/firmware/dsp/` (93 files, 91 MB).
+  `/vendor/dsp` (partition `dsp_a`, ext4) only holds audio modules
+  (`adsp/*.so`, `cdsp/*.so`), not the remoteproc images.
 - Touch controller firmware: none in `/firmware`; the GT9916 firmware is
   likely flashed by the vendor driver at runtime.
 
