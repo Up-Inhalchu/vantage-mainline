@@ -125,6 +125,10 @@ The repository applies on top of any 7.4 tree; only whole files are
 overlaid, so a rebase is mechanical:
 
 ```sh
+# preferred source: GitHub archive (fast, resumable by the browser/curl)
+#   https://github.com/torvalds/linux/archive/refs/tags/v7.4-rc7.zip
+./scripts/upgrade-base.sh /path/to/v7.4-rc7.zip r1
+# or let it clone
 ./scripts/upgrade-base.sh v7.4-rc7 r1
 ```
 
