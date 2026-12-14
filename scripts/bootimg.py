@@ -49,7 +49,7 @@ def read_aligned(f, size):
 
 
 def pack_boot(args):
-    kernel = open(args.kernel, "rb").read()
+    kernel = open(args.kernel, "rb").read() if args.kernel else b""
     ramdisk = open(args.ramdisk, "rb").read() if args.ramdisk else b""
     cmdline = args.cmdline.encode()[:CMDLINE_SIZE]
 
@@ -162,7 +162,7 @@ def main():
     u.set_defaults(func=unpack)
 
     b = sub.add_parser("pack-boot")
-    b.add_argument("--kernel", required=True)
+    b.add_argument("--kernel", help="kernel image (omit for init_boot)")
     b.add_argument("--ramdisk")
     b.add_argument("--cmdline", default="")
     b.add_argument("-o", "--output", required=True)

@@ -102,3 +102,24 @@ bringing the board up.
 Note: the ramdisk actually used by `fastboot boot` is the one in
 `init_boot`, so this only works once our initramfs is in `init_boot_a`
 (stock `init_boot_ksu.img` kept for rollback).
+
+## Running our own initramfs (needed for a shell)
+
+`fastboot boot` only replaces the kernel; the ramdisk comes from
+`init_boot` (stock Android). To run our initramfs, write it to the inactive
+or active `init_boot` slot and keep the stock image for rollback:
+
+```sh
+# our ramdisk (no kernel inside)
+python3 scripts/bootimg.py pack-boot --ramdisk out/initramfs.cpio.gz \
+	-o out/init_boot_port.img
+
+fastboot flash init_boot_a out/init_boot_port.img
+fastboot boot out/boot-stockdtb-rsc.img      # or a handoff image
+
+# rollback (stock rooted init_boot)
+fastboot flash init_boot_a /path/to/fw_vantage/init_boot_ksu.img
+```
+
+`init_boot` holds no user data; `init_boot_ksu.img` is the exact image the
+phone boots today.
