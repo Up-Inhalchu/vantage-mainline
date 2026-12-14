@@ -1067,6 +1067,10 @@ static int rpmh_probe_tcs_config(struct platform_device *pdev, struct rsc_drv *d
 
 	drv->num_tcs = st;
 
+	dev_info(&pdev->dev,
+		 "rpmh: using TCS config from %pOF (drv-id %d, %d TCS)\n",
+		 cfg_dn, drv->id, drv->num_tcs);
+
 	return 0;
 }
 
