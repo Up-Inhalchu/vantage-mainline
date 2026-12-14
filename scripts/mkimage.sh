@@ -11,6 +11,7 @@ OUT=$HERE/out
 CMDLINE="console=ttyMSM0,115200n8 earlycon"
 [ -n "${DIAG:-}" ] && CMDLINE="$CMDLINE hr.diag=1"
 [ -n "${PANIC:-}" ] && CMDLINE="$CMDLINE hr.panic=1 panic=10"
+[ -n "${EXTRA_CMDLINE:-}" ] && CMDLINE="$CMDLINE $EXTRA_CMDLINE"
 
 mkdir -p "$OUT"
 

@@ -984,15 +984,16 @@ static void rpmh_rsc_cpu_pm_unregister(void *data)
  * configuration in a "drv@N" child node instead of the RSC node itself.
  * Accept both bindings on this device.
  */
-static struct device_node *rpmh_rsc_config_node(struct device_node *dn)
+static struct device_node *rpmh_rsc_config_node(struct device_node *dn,
+						const char *prop)
 {
 	struct device_node *child;
 
-	if (of_find_property(dn, "qcom,tcs-offset", NULL))
+	if (of_find_property(dn, prop, NULL))
 		return dn;
 
 	for_each_child_of_node(dn, child) {
-		if (of_find_property(child, "qcom,tcs-offset", NULL))
+		if (of_find_property(child, prop, NULL))
 			return child;
 	}
 	return dn;
@@ -1000,7 +1001,10 @@ static struct device_node *rpmh_rsc_config_node(struct device_node *dn)
 
 static int rpmh_probe_tcs_config(struct platform_device *pdev, struct rsc_drv *drv)
 {
-	struct device_node *dn = rpmh_rsc_config_node(pdev->dev.of_node);
+	struct device_node *dn =
+		rpmh_rsc_config_node(pdev->dev.of_node, "qcom,tcs-offset");
+	struct device_node *cfg_dn =
+		rpmh_rsc_config_node(dn, "qcom,tcs-config");
 	u32 config, max_tcs, ncpt, offset;
 	int i, ret, n, st = 0;
 	struct tcs_group *tcs;
@@ -1019,14 +1023,14 @@ static int rpmh_probe_tcs_config(struct platform_device *pdev, struct rsc_drv *d
 	ncpt = config & (DRV_NCPT_MASK << DRV_NCPT_SHIFT);
 	ncpt = ncpt >> DRV_NCPT_SHIFT;
 
-	n = of_property_count_u32_elems(dn, "qcom,tcs-config");
+	n = of_property_count_u32_elems(cfg_dn, "qcom,tcs-config");
 	if (n < 0 || n % 2)
 		return -EINVAL;
 
 	for (i = 0; i < n / 2; i++) {
 		u32 type, cnt;
 
-		ret = of_property_read_u32_index(dn, "qcom,tcs-config",
+		ret = of_property_read_u32_index(cfg_dn, "qcom,tcs-config",
 						 i * 2, &type);
 		if (ret)
 			return ret;
@@ -1034,7 +1038,7 @@ static int rpmh_probe_tcs_config(struct platform_device *pdev, struct rsc_drv *d
 		if (type >= TCS_TYPE_NR)
 			continue;
 
-		ret = of_property_read_u32_index(dn, "qcom,tcs-config",
+		ret = of_property_read_u32_index(cfg_dn, "qcom,tcs-config",
 						 i * 2 + 1, &cnt);
 		if (ret)
 			return ret;
@@ -1088,8 +1092,9 @@ static int rpmh_rsc_probe(struct platform_device *pdev)
 	if (!drv)
 		return -ENOMEM;
 
-	ret = of_property_read_u32(rpmh_rsc_config_node(dn), "qcom,drv-id",
-				   &drv->id);
+	ret = of_property_read_u32(
+		rpmh_rsc_config_node(dn, "qcom,drv-id"), "qcom,drv-id",
+		&drv->id);
 	if (ret)
 		return ret;
 

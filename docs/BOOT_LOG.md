@@ -57,3 +57,27 @@ shown as `9545000` are the garbled `18900000` RSC.)
 
 The reserve overlap warning is harmless (two stock regions cover the same
 range) and comes from the stock DTB, not from our tree.
+
+## Attempt 3: our DTB via FDT handoff
+
+With `ARM64_FDT_HANDOFF` the 7.4 Image embeds `kaanapali-motorola-vantage.dtb`
+and boots it over the vendor tree.
+
+- `fastboot boot out/boot-panic.img` -> **hang**, no init, no panic,
+  no pstore record.
+- Repeat with the watchdog options
+  (`hung_task_panic=1 hung_task_timeout_secs=15 panic_on_rcu_stall=1
+  softlockup_panic=1`) -> still **hang**.
+- Repeat with the RPMh initcalls blacklisted
+  (`initcall_blacklist=rpmh_driver_init,clk_rpmh_init,
+  rpmh_regulator_driver_init,rpmh_regulator_alor_init,rpmhpd_init`)
+  -> still **hang**.
+
+The stock-DTB boot reaches init, so the difference is the handoff / the
+device tree content. The hangs produced no pstore record because the lockup
+detectors were disabled in the config (`CONFIG_HARDLOCKUP_DETECTOR`,
+`CONFIG_SOFTLOCKUP_DETECTOR`, `CONFIG_ARM64_PSEUDO_NMI` were all unset).
+
+Fix for the next attempt: enable pseudo-NMI and the hardlockup detector,
+then boot with `hardlockup_panic=1`. A spin hang with IRQs disabled will
+panic from the NMI and leave a backtrace in ramoops.

@@ -270,6 +270,13 @@ int main(void)
 	if (cmdline_has("hr.panic")) {
 		int fd;
 
+		/* Marker for the pstore record: proves init was reached. */
+		fd = open("/dev/kmsg", O_WRONLY);
+		if (fd >= 0) {
+			write(fd, "HR_INIT_REACHED\n", 16);
+			close(fd);
+		}
+
 		printf("init: hr.panic, panicking in 5s to keep the log in ramoops\n");
 		sleep(5);
 		sync();
