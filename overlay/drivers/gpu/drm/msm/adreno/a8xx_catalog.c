@@ -1981,6 +1981,7 @@ static const struct adreno_info a8xx_gpus[] = {
 			[ADRENO_FW_AQE] = "gen80900_aqe.fw",
 		},
 		.gmem = 2432 * SZ_1K,
+		.zapfw = "gen80900_zap.mbn",
 		.inactive_period = DRM_MSM_INACTIVE_PERIOD,
 		.quirks = ADRENO_QUIRK_HAS_CACHED_COHERENT |
 			  ADRENO_QUIRK_HAS_HW_APRIV |

@@ -57,11 +57,28 @@ Why:
 
 ## Firmware
 
-The mainline adreno driver asks for `gen80900_gmu.bin`, `gen80900_sqe.fw`
-and `gen80900_aqe.fw` for the Adreno 829 (see `a8xx_catalog.c`). They are
-inside the stock vendor partition in the firmware zip:
+The mainline adreno driver asks for `gen80900_gmu.bin`, `gen80900_sqe.fw`,
+`gen80900_aqe.fw` and (for zap) `gen80900_zap.mbn` on the Adreno 829 (see
+`a8xx_catalog.c`). The stock vendor partition contains exactly:
+
+```
+/firmware/gen80900_gmu.bin
+/firmware/gen80900_sqe.fw
+/firmware/gen80900_aqe.fw
+/firmware/gen80900_zap.mbn
+/firmware/venus_*.mbn, vpu20_1v.mbn, vpu30_4v.mbn   (video)
+/firmware/CAMERA_ICP.*                              (camera)
+/firmware/wlan/                                     (WLAN/BT)
+```
+
+Two ways to get them:
 
 ```sh
+# from the running phone (simplest; firmware is lz4-compressed in EROFS)
+./scripts/fetch_firmware.sh --from-device
+
+# from the stock zip (needs a decompressing EROFS reader; names/paths are
+# already aligned in the script)
 ./scripts/fetch_firmware.sh /path/to/XT2603-*.zip
 ```
 

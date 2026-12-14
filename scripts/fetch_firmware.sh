@@ -9,7 +9,19 @@
 # drivers/gpu/drm/msm/adreno/a8xx_catalog.c, gen80900_*).
 set -euo pipefail
 
-ZIP=${1:?usage: $0 <stock-firmware.zip> [outdir]}
+if [ "${1:-}" = "--from-device" ]; then
+	OUT=${2:-$PWD/firmware}
+	ADB=${ADB:-adb}
+	mkdir -p "$OUT"
+	echo "== pulling firmware from the running device =="
+	for f in gen80900_gmu.bin gen80900_sqe.fw gen80900_aqe.fw gen80900_zap.mbn; do
+		$ADB pull "/vendor/firmware/$f" "$OUT/$f" && echo "  $f"
+	done
+	ls -la "$OUT"
+	exit 0
+fi
+
+ZIP=${1:?usage: $0 <stock-firmware.zip> [outdir] | --from-device [outdir]}
 OUT=${2:-$PWD/firmware}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 # The super chunks are ~17 GB, so work next to the zip (real filesystem),
@@ -18,7 +30,7 @@ WORK=${WORKDIR:-$(dirname "$(readlink -f "$ZIP")")/.fw-work}
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
-WANT="gen80900_gmu.bin gen80900_sqe.fw gen80900_aqe.fw zap.mbn zap.mdt"
+WANT="gen80900_gmu.bin gen80900_sqe.fw gen80900_aqe.fw gen80900_zap.mbn"
 
 echo "== extracting super chunks =="
 unzip -j -o "$ZIP" 'super.img_sparsechunk.*' -d "$WORK" >/dev/null
@@ -36,7 +48,7 @@ trap 'rm -rf "$WORK" "$tmp"' EXIT
 find_in_vendor() {
 	local name=$1
 	local dirs
-	for d in /vendor/firmware_mnt/image /vendor/firmware /vendor/etc/firmware; do
+	for d in /firmware /vendor/firmware /vendor/firmware_mnt/image /vendor/etc/firmware; do
 		if python3 "$HERE/scripts/erofs_extract.py" extract "$WORK/vendor.img" "$d/$name" \
 			"$OUT/$name" 2>/dev/null; then
 			echo "  found $d/$name"
