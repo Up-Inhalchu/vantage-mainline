@@ -122,6 +122,8 @@ rollback image.
 | `scripts/next-test.sh` | one test round incl. pstore report |
 | `scripts/pstore_report.sh` | summarise a mainline boot log |
 | `scripts/verify.sh` | built-tree sanity checks |
+| `scripts/upgrade-base.sh` | move the port to a newer `-rc` |
+| `scripts/base-diff.sh` | warn when overlay files changed upstream |
 | `scripts/super_extract.py` | read `super.img_sparsechunk.*` in place |
 | `scripts/erofs_extract.py` | minimal EROFS reader (vendor partition) |
 | `scripts/fetch_firmware.sh` | pull GPU firmware out of the stock zip |
