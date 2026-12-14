@@ -30,6 +30,20 @@ rpmh ...rsc: probe with driver rpmh failed with error -22
 - The `-22` is now fixed in the tree (the vendor tree keeps
   `qcom,tcs-config` in `drv@N/channel@0`); not yet re-tested on hardware.
 
+## Reproducible clean build (verified 2026-12-14)
+
+Starting from the untouched `cachyos-7.4-rc6-2.tar.gz` extract and only the
+repository (`scripts/build.sh`), a full build succeeds:
+
+```
+Image:            arch/arm64/boot/Image
+DTB:              arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
+kernelrelease:    7.4.0-rc6-halcyon_rain-aarch64-r1
+```
+
+`scripts/verify.sh` on that tree reports **174 enabled device-tree nodes with
+a compatible, 0 without a built-in driver**.
+
 ## Built and compiled (not yet booted)
 
 Kernel side:
