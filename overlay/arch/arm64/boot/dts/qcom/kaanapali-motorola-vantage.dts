@@ -866,3 +866,29 @@
 		clocks = <&rpmhcc RPMH_IPA_CLK>;
 	};
 };
+
+&mdss_dsi1 {
+	status = "okay";
+
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	panel@0 {
+		compatible = "motorola,vantage-ili97680a";
+		reg = <0>;
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&mdss_dsi1_out>;
+			};
+		};
+	};
+};
+
+&mdss_dsi1_phy {
+	status = "okay";
+};
+
+&mdss_dsi1_out {
+	remote-endpoint = <&panel_in>;
+};
