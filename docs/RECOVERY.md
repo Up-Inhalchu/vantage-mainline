@@ -17,12 +17,14 @@ fastboot reboot
 
 ## 2. adb after any reboot
 
-Wired adb is broken on this phone; adb is used over Wi-Fi and
-`persist.adb.tcp.port=47293` is set, so adbd comes back on port 5555:
+Wired adb is broken on this phone; adb is used over Wi-Fi on port **5555**
+(`persist.adb.tcp.port=5555`). The phone is meant to hold a fixed address
+(`192.168.10.234`, set as a static IP in the phone's Wi-Fi settings); if
+the address is not reachable, scan for it:
 
 ```sh
-./scripts/adb-net.sh                 # scans the LAN and connects
-adb connect 192.168.10.100:47293      # or the known address
+./scripts/adb-net.sh                 # tries 192.168.10.234:5555, then scans
+adb connect 192.168.10.234:5555      # fixed address
 ```
 
 fastboot always uses the USB cable.
@@ -34,10 +36,15 @@ fastboot always uses the USB cable.
   hardlockup_panic=1 softlockup_panic=1 hung_task_panic=1
   hung_task_timeout_secs=15 nmi_watchdog=1 panic_on_rcu_stall=1`
   so a lockup panics and reboots by itself.
+- `panic_after=<seconds>` (`kernel/panic.c`, patch 0005) is a dead-man
+  switch: if the system silently hangs before reaching userspace (or before
+  it is disarmed), the kernel panics at the deadline, stores the log in
+  ramoops and `panic=10` boots stock Android again. Disarm it from a booted
+  system with `echo 0 > /proc/sys/kernel/panic_after`.
 - Logs survive in ramoops; read them from Android:
 
 ```sh
-./scripts/next-test.sh out/boot-safe.img 192.168.10.100:47293
+./scripts/next-test.sh out/boot-safe.img 192.168.10.234:5555
 ```
 
 ## 4. If a test ever gets flashed

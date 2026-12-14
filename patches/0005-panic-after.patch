@@ -1,0 +1,82 @@
+--- a/kernel/panic.c
++++ b/kernel/panic.c
+@@ -23,6 +23,7 @@
+ #include <linux/reboot.h>
+ #include <linux/delay.h>
+ #include <linux/kexec.h>
++#include <linux/timer.h>
+ #include <linux/panic_notifier.h>
+ #include <linux/sched.h>
+ #include <linux/string_helpers.h>
+@@ -71,6 +72,56 @@
+ bool panic_triggering_all_cpu_backtrace;
+ static bool panic_this_cpu_backtrace_printed;
+ 
++
++/*
++ * Optional dead-man's switch for bring-up: panic_after=<seconds> panics the
++ * kernel when the timer expires, so a silently hung system still stores its
++ * log in ramoops and reboots into the normal boot image. Writing 0 to
++ * /proc/sys/kernel/panic_after cancels it.
++ */
++static unsigned int panic_after_secs __read_mostly;
++static struct timer_list panic_after_timer;
++
++static void panic_after_cb(struct timer_list *t)
++{
++	panic("panic_after: deadline reached");
++}
++
++static int sysctl_panic_after_handler(const struct ctl_table *table, int write,
++				      void *buffer, size_t *lenp, loff_t *ppos)
++{
++	int ret = proc_douintvec_minmax(table, write, buffer, lenp, ppos);
++
++	if (write && !ret) {
++		if (panic_after_secs)
++			mod_timer(&panic_after_timer,
++				  jiffies + panic_after_secs * HZ);
++		else
++			del_timer_sync(&panic_after_timer);
++	}
++	return ret;
++}
++
++static int __init panic_after_setup(char *str)
++{
++	if (str)
++		panic_after_secs = simple_strtoul(str, NULL, 0);
++	return 1;
++}
++__setup("panic_after=", panic_after_setup);
++
++static int __init panic_after_init(void)
++{
++	timer_setup(&panic_after_timer, panic_after_cb, 0);
++	if (!panic_after_secs)
++		return 0;
++
++	mod_timer(&panic_after_timer, jiffies + panic_after_secs * HZ);
++	pr_info("panic_after: will panic in %u seconds\n", panic_after_secs);
++	return 0;
++}
++late_initcall(panic_after_init);
++
+ int panic_timeout = CONFIG_PANIC_TIMEOUT;
+ EXPORT_SYMBOL_GPL(panic_timeout);
+ 
+@@ -189,6 +240,14 @@
+ 		.extra2		= SYSCTL_ONE,
+ 	},
+ 	{
++		.procname	= "panic_after",
++		.data		= &panic_after_secs,
++		.maxlen		= sizeof(panic_after_secs),
++		.mode		= 0644,
++		.proc_handler	= sysctl_panic_after_handler,
++		.extra1		= SYSCTL_ZERO,
++	},
++	{
+ 		.procname       = "warn_limit",
+ 		.data           = &warn_limit,
+ 		.maxlen         = sizeof(warn_limit),

@@ -43,6 +43,13 @@ fi
 echo "== applying kaanapali DSI1 patch =="
 patch -p1 --forward < "$HERE/patches/0002-kaanapali-dsi1.patch" || true
 
+echo "== applying panic_after dead-man switch (0005) =="
+if grep -q panic_after_secs kernel/panic.c; then
+	echo "   already applied"
+else
+	patch -p1 --forward < "$HERE/patches/0005-panic-after.patch"
+fi
+
 echo "== installing vantage defconfig =="
 cp "${CONFIG_FILE:-$HERE/configs/vantage_defconfig}" arch/arm64/configs/vantage_defconfig
 if [ -n "$REV" ]; then
