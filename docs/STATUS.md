@@ -41,7 +41,7 @@ DTB:              arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
 kernelrelease:    7.4.0-rc6-halcyon_rain-aarch64-r1
 ```
 
-`scripts/verify.sh` on that tree reports **174 enabled device-tree nodes with
+`scripts/verify.sh` on that tree reports **176 enabled device-tree nodes with
 a compatible, 0 without a built-in driver**.
 
 ## Built and compiled (not yet booted)
@@ -61,9 +61,12 @@ Kernel side:
 - Touch: Goodix Berlin GT9916 on SPI4 (`goodix_berlin_spi`), reset on
   TLMM 161, IRQ on TLMM 55, supplies L4B/L14B added to the PM8550
   regulator container.
-- `ARM64_FDT_HANDOFF`: the Image embeds our DTB and boots it over the
-  vendor tree, keeping the bootloader memory map/reservations/initrd
-  (upstream `chosen/fdt-handoff` binding).
+- `ARM64_FDT_HANDOFF`: the Image embeds the board DTB (name selected with
+  `CONFIG_ARM64_FDT_HANDOFF_DTB`) and boots it over the vendor tree,
+  keeping the bootloader memory map/reservations/initrd (upstream
+  `chosen/fdt-handoff` binding).
+- Charging/USB-C: `pmic-glink` + `typec` built in, device tree connector
+  and `qcom,kaanapali-pmic-glink` node present (needs SoCCP firmware).
 - Device tree: `kaanapali-motorola-vantage.dts` on top of `kaanapali.dtsi`,
   with Molokai overrides for TLMM, interconnects, GPU, GPUCC, panel.
 
