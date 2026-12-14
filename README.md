@@ -122,6 +122,7 @@ rollback image.
 | `scripts/next-test.sh` | one test round incl. pstore report |
 | `scripts/pstore_report.sh` | summarise a mainline boot log |
 | `scripts/verify.sh` | built-tree sanity checks |
+| `scripts/selftest.sh` | regression checks for the tools themselves |
 | `scripts/upgrade-base.sh` | move the port to a newer `-rc` |
 | `scripts/base-diff.sh` | warn when overlay files changed upstream |
 | `scripts/super_extract.py` | read `super.img_sparsechunk.*` in place |

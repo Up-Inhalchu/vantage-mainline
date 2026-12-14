@@ -136,3 +136,16 @@ fastboot flash init_boot_a /path/to/fw_vantage/init_boot_ksu.img
 
 `init_boot` holds no user data; `init_boot_ksu.img` is the exact image the
 phone boots today.
+
+## What success looks like
+
+In the pstore log, after the ICC/RPMh lines, the next meaningful markers are:
+
+1. `qnoc-alor` / `interconnect` providers register (no `-517`),
+2. `ufshc` probes: `ufshcd` messages, `scsi host` and a `sda`-like disk,
+3. our initramfs runs: `HR_INIT_REACHED` in the log (also proves the
+   ramdisk came from `init_boot`),
+4. for the panic image, a clean panic with the log stored (record present
+   in `/sys/fs/pstore` after the next Android boot).
+
+`scripts/pstore_report.sh` prints exactly these lines for a dump.
