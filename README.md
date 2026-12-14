@@ -1,161 +1,155 @@
 # vantage-mainline
 
 Mainline Linux bring-up for the Motorola Signature `XT2603-1`
-(`vantage`, Qualcomm **SM8845 / ALOR**).
+(`vantage`, Qualcomm **SM8845 / Molokai**, a Kaanapali derivative; the
+vendor software platform string is `canoe`).
 
 Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 
-> **STATUS: NO BOOT TEST YET.**
-> The tree builds a working arm64 `Image` and `alor-vantage.dtb`, plus
-> ready-to-pack `boot.img` / `vendor_boot.img` and an initramfs. Nothing
-> has been booted on the phone yet - the first test must be
-> `fastboot boot` (zero flash), see `docs/BOOT_TEST.md`.
+> **STATUS: boots to driver probing on hardware; not yet to a shell.**
+> `fastboot boot` accepts the image and the kernel runs, but the log stops
+> after the RPMh/ICC probes. The root cause (a vendor device-tree binding
+> for the RPMh TCS configuration) is fixed in the tree and awaits one more
+> boot test. Read `docs/STATUS.md` first.
 
 ## Progress
 
-Verified offline:
+On hardware:
 
-- [x] Linux 7.4-rc6 arm64 build with CachyOS PRJC/PDS
-- [x] Bring-up DTS `alor.dtsi` + `alor-vantage.dts` compiles
-- [x] Vendor drivers ported and compiled into 7.4: ALOR GCC (real
-      vdd-class voting), TLMM, RPMh clock, SPMI arbiter, UFS PHY,
-      interconnect, RPMh regulators, PMIC/PON/RTC/GPIO/temp-alarm,
-      ICE + UFS OPP, SCMI CPU frequency, USB, TCSR
-- [x] initramfs, boot/vendor_boot v4 packer, super/EROFS extractors
-- [x] Official upstream series located: `motorola,vantage` on
-      `qcom,molokai` (Venkat Yadlapati, 11 patches, in review)
-- [x] Official vantage DTS reconstructed losslessly and built on
-      `kaanapali.dtsi` in linux-next
-- [x] linux-next has Molokai TLMM, Molokai GPUCC and Adreno 829
-- [x] Backport to 7.4: Molokai TLMM, GPUCC, socinfo, UBWC, pd-mapper, Adreno 829, Molokai interconnect
-- [x] `ARM64_FDT_HANDOFF`: the 7.4 Image embeds our DTB and can boot it while keeping the bootloader memory map/initrd
+- [x] Bootloader accepts and boots the mainline image (`fastboot boot`)
+- [x] Kernel log recovered from ramoops; failure point identified
+- [x] Root cause fixed in the tree (vendor `drv@N/channel@0` TCS config)
+- [ ] Boot past the ICC/RPMh probes (needs one test)
+- [ ] Interactive console (`init_boot` with our initramfs + `hr.usb`)
 
-In progress:
+In the tree (built and clean-room verified, see below):
 
-- [ ] Backport `molokai.dtsi` + the official vantage DTS onto 7.4's
-      `kaanapali.dtsi`
-
-Not done:
-
-- [ ] First boot on hardware
-- [ ] GPU, display, touch, audio, camera, charging
-- [ ] Full Molokai backport (GPUCC + A829 delta, PDC/socinfo/UBWC/
-      pd-mapper one-liners)
-- [ ] Android userspace for mainline DRM
-
-> Reference only: Motorola `kernel-common` 6.12.58 is used to compare
-> behavior and bindings. This project does **not** build the 6.12 vendor
-> kernel; the deliverable is mainline 7.4.
->
-> Upstream survey: `docs/UPSTREAM.md`. Linux 7.4 has the generic Qualcomm
-> IP drivers but no ALOR SoC, no vantage board and no ILI97680A panel.
+- [x] Linux 7.4-rc6 arm64 with CachyOS PRJC/PDS (`7.4.0-rc6-halcyon_rain-aarch64-r1`)
+- [x] Official Molokai/vantage upstream series backported
+- [x] TLMM, GCC, GPUCC, DISPCC, TCSRCC (Kaanapali drivers + Molokai deltas)
+- [x] RPMh RSC/clock/regulators, SPMI arbiter, PMIC children
+- [x] UFS + QMP PHY + ICE + OPP, GENI UART/SPI, USB (dwc3/QMP/eUSB2)
+- [x] Interconnect (ALOR node table + Molokai provider)
+- [x] SCMI CPUfreq over the CPUCP mailbox, SCM, PDC (Molokai ranges)
+- [x] Adreno 829 catalog + GPU/GMU device tree + 14-point OPP table
+- [x] BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes) + DSI1
+- [x] Goodix GT9916 touchscreen (SPI4, supplies, reset/IRQ)
+- [x] `ARM64_FDT_HANDOFF`: Image embeds the board DTB (upstream binding)
+- [x] initramfs with shell, panic marker and USB ACM console
+- [ ] Audio, camera, video, Wi-Fi/BT, charging UI
 
 ## Kernel identity
 
-The kernel release name is:
-
 ```
-linux-halcyon_rain-aarch64-7.4.0-rc6-r1
-└──────── package name ───────┘ └version┘└rev┘
-uname -r: 7.4.0-rc6-halcyon_rain-aarch64-r1
+package:   linux-halcyon_rain-aarch64-7.4.0-rc6-r1
+uname -r:  7.4.0-rc6-halcyon_rain-aarch64-r1
 ```
 
-The ARM64 successor of the retired `amd64v3` stack. The revision (`rN`) is
-the build/revision counter and lives in `configs/vantage_defconfig`
-(`CONFIG_LOCALVERSION`). Bump it for a new build, or pass it explicitly:
+The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
+(`CONFIG_LOCALVERSION`); bump it per build or pass it:
+`./scripts/build.sh /path/to/linux-7.4-rc6 r2`.
 
-```sh
-./scripts/build.sh /path/to/linux-7.4-rc6 r2
-```
+## Device facts (measured)
 
-`CONFIG_LOCALVERSION_AUTO` is off so the name is deterministic.
-
-## Device facts
-
-- Model: motorola signature, XT2603-1
-- SoC: SM8845, vendor DT compatible `qcom,alor`
-- Board: `vantage`, DTBO root compatible `qcom,alor-qrd`
-- Stock kernel: 6.12.58-android16-6 (GKI)
-- Stock system: Android 17, `A171SWVH.21-16-16-2`
-- Display: BOE `ili97680A`, 1264x2780, DSC CMD
-- Storage: UFS 512GB, controller `ufshc@1d84000`
-- USB: `ssusb@a600000` / `dwc3@a600000`
-- PMIC: PMK8850, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x
+- SoC: SM8845 v1.0, mainline `qcom,molokai` (Kaanapali derivative)
+- CPU: 8x Qualcomm Oryon, 3.32 / 3.80 GHz clusters
+- RAM: 16 GB LPDDR5
+- Storage: Micron 512 GB UFS (`ufshc@1d84000`)
+- GPU: Adreno 829, 1.15 GHz max
+- Panel: BOE ILI97680A, 1264x2780, 165 Hz max, DSC
+- Touch: Goodix GT9916 (SPI)
+- PMIC: PMK8550, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x
+- Stock: Android 17, `A171SWVH.21-16-16-2`, kernel 6.12.58-android16-6
 
 ## Two build lines
 
 | Line | Script | Purpose |
 |---|---|---|
-| 7.4 + PDS | `scripts/build.sh` | the `halcyon_rain-aarch64` kernel with the CachyOS PRJC/PDS scheduler, on the hand-ported vendor drivers |
-| linux-next | `scripts/build-next.sh` | hardware bring-up on the official Molokai/vantage upstream path (no PDS yet) |
-
-The upstream series supersedes the hand-built DTS; see
-`docs/UPSTREAM_SERIES.md`.
+| **7.4 + PDS** | `scripts/build.sh` | the deliverable kernel |
+| linux-next | `scripts/build-next.sh` | reference for the official upstream path |
 
 ## Build
 
-Requirements: Linux 7.4-rc6 source tree, Clang/LLVM, make, bc, bison, flex,
-pahole, lz4, zstd, cpio, rsync, zig (for the initramfs).
+Requirements: a Linux 7.4-rc6 source tree, Clang/LLVM, make, bc, bison,
+flex, pahole, lz4, zstd, cpio, rsync, zig (initramfs), Python 3.
 
 ```bash
-./scripts/build.sh /path/to/linux-7.4-rc6          # Image + DTB
+./scripts/build.sh /path/to/linux-7.4-rc6          # Image + DTBs
 ./scripts/mkinitramfs.sh                            # out/initramfs.cpio.gz
-STOCK_VENDOR_BOOT=/path/to/vendor_boot.img \
-  ./scripts/mkimage.sh \
-    /path/to/linux-7.4-rc6/arch/arm64/boot/Image \
-    /path/to/linux-7.4-rc6/arch/arm64/boot/dts/qcom/alor-vantage.dtb
+./scripts/mkimage.sh \
+  /path/to/linux-7.4-rc6/arch/arm64/boot/Image \
+  /path/to/linux-7.4-rc6/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
 ```
 
-`scripts/build.sh`:
+`scripts/build.sh` applies the PRJC patch, overlays `overlay/` (7.4-rc6
+scheduler fixes, backported drivers, DTB selection), installs
+`configs/vantage_defconfig` and builds `Image` + `dtbs`.
 
-1. applies `patches/0001-prjc-cachy-7.4.patch` (rejects allowed)
-2. overlays the 7.4-rc6 scheduler fixes and ALOR drivers from `overlay/`
-3. installs `configs/vantage_defconfig`
-4. builds `Image` and `dtbs`
+The repository is self-contained: starting from the untouched
+`cachyos-7.4-rc6-2.tar.gz` extract, a clean build succeeds and
+`scripts/verify.sh` reports **176 enabled DT nodes, 0 without a driver**.
 
-## Verify a build
+## Verify
 
 ```bash
 ./scripts/verify.sh /path/to/built/linux-tree
 ```
 
-Checks the Image, the kernel release name, the vantage DTB, the
-DTB-vs-driver coverage and the options this board needs
-(`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, Kaanapali GPUCC, DRM + panel,
-pstore).
+Checks the Image, the release name, the board DTB, DTB-vs-driver coverage
+and the board options (`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, GPUCC,
+DRM + panel, touch, pstore).
+
+## Test on the phone
+
+Nothing is flashed by default:
+
+```bash
+./scripts/next-test.sh out/boot-stockdtb-rsc.img [adb-serial]
+```
+
+Boots the image, waits for Android, pulls `/sys/fs/pstore` and prints the
+mainline log. `docs/BOOT_TEST.md` covers the images, the `init_boot`
+workflow and rollback; `fw_vantage/init_boot_ksu.img` is the stock
+rollback image.
 
 ## Tools
 
-- `scripts/bootimg.py` - Android boot / vendor_boot v4 unpack and pack
-- `scripts/mkinitramfs.sh` - static init + shell initramfs (zig cc musl)
-- `scripts/mkimage.sh` - pack Image/DTB into boot + vendor_boot images
-- `scripts/super_extract.py` - read `super.img_sparsechunk.*` and extract
-  dynamic partitions (vendor, system, ...) without expanding the image
-- `scripts/erofs_extract.py` - minimal EROFS reader for the vendor partition
-- `scripts/extract_vendor_dtb.py`, `scripts/fdt_dump.py` - DTB tools
+| Tool | Use |
+|---|---|
+| `scripts/bootimg.py` | boot / vendor_boot / init_boot v4 pack and unpack |
+| `scripts/mkinitramfs.sh` | static initramfs (shell, `hr.panic`, `hr.usb`) |
+| `scripts/mkimage.sh` | pack Image + DTB into boot/vendor_boot |
+| `scripts/next-test.sh` | one test round incl. pstore report |
+| `scripts/pstore_report.sh` | summarise a mainline boot log |
+| `scripts/verify.sh` | built-tree sanity checks |
+| `scripts/super_extract.py` | read `super.img_sparsechunk.*` in place |
+| `scripts/erofs_extract.py` | minimal EROFS reader (vendor partition) |
+| `scripts/fetch_firmware.sh` | pull GPU firmware out of the stock zip |
+| `scripts/panel_commands.py` | vendor DSI command blobs to mainline C |
+| `scripts/check_dtb_drivers.py` | DT nodes vs built-in drivers |
 
 ## Layout
 
 ```text
-patches/          original CachyOS PRJC 7.4 patch
-overlay/          files to copy into the kernel tree (includes 7.4-rc6 fixes)
-configs/          QCOM-trimmed vantage_defconfig
-dts/              vendor_boot.dtb / dtbo_0.dtb decompiled from stock firmware
+patches/          CachyOS PRJC 7.4 patch, Kaanapali DSI1 patch
+overlay/          files copied into the kernel tree
+configs/          vantage_defconfig (savedefconfig output)
+dts/              stock DTBs, upstream DTS reference, panel data
 initramfs/        init.c for the bring-up initramfs
-vendor-drivers/   official ALOR driver sources (GCC/PINCTRL/ICC/CAMCC)
-scripts/          build, image packing and extraction tools
-docs/PORTING.md   subsystem alignment matrix
-docs/UPSTREAM.md  what Linus/upstream already provides (and what it does not)
-docs/BOOT_TEST.md how to test the kernel without losing data
-docs/GPU.md       GPU stack decision
-docs/UPSTREAM_SERIES.md  the official Molokai/vantage patch series
-docs/STATUS.md   consolidated state, test images and next actions
-docs/BOOT_LOG.md what the first hardware boots showed
+vendor-drivers/   Motorola vendor driver sources (reference/fallback)
+scripts/          build, test and extraction tools
+docs/STATUS.md    consolidated state and next actions
+docs/BOOT_LOG.md  what the hardware boots showed
+docs/BOOT_TEST.md how to test without losing data
+docs/UPSTREAM_SERIES.md  the official Molokai/vantage series
+docs/UPSTREAM.md  upstream coverage survey
+docs/GPU.md       GPU stack (msm + Freedreno + Turnip)
 ```
 
 ## Safety
 
-- Kernel images never touch `userdata` / `metadata`; see `docs/BOOT_TEST.md`.
-- First hardware test must be `fastboot boot` (no flash).
-- The phone is still on stock Android + KernelSU; userdata has not been
-  touched.
+- Kernel images never touch `userdata` / `metadata`.
+- Tests use `fastboot boot` (no write) by default.
+- The only partition written during bring-up is `init_boot`, and
+  `fw_vantage/init_boot_ksu.img` restores it.
+- The phone is on stock Android + KernelSU; userdata has not been touched.
