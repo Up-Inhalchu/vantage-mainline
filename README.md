@@ -113,6 +113,17 @@ STOCK_VENDOR_BOOT=/path/to/vendor_boot.img \
 3. installs `configs/vantage_defconfig`
 4. builds `Image` and `dtbs`
 
+## Verify a build
+
+```bash
+./scripts/verify.sh /path/to/built/linux-tree
+```
+
+Checks the Image, the kernel release name, the vantage DTB, the
+DTB-vs-driver coverage and the options this board needs
+(`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, Kaanapali GPUCC, DRM + panel,
+pstore).
+
 ## Tools
 
 - `scripts/bootimg.py` - Android boot / vendor_boot v4 unpack and pack
