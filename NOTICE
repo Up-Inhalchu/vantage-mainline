@@ -1,0 +1,13 @@
+vantage-mainline - mainline Linux bring-up for the Motorola Signature
+(XT2603-1, SM8845 / Molokai).
+
+Original scripts, documentation and device trees in this repository are
+licensed GPL-2.0-only unless a file carries a different SPDX identifier.
+
+Kernel sources copied into overlay/ and patches/ keep their upstream
+license and copyright (GPL-2.0 for the kernel, BSD-3-Clause for the
+Qualcomm/Motorola device trees, GPL-2.0-only for vendor driver code taken
+from Motorola's published kernel).
+
+This project is unofficial and not affiliated with or endorsed by
+Motorola or Qualcomm.
