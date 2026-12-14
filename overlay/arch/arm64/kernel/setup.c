@@ -206,21 +206,22 @@ static bool __init fdt_str_in_prop(const void *prop, int len, const char *want)
 	return false;
 }
 
-static bool __init fdt_handoff_matches(const void *fdt)
+static bool __init fdt_handoff_matches(const void *vendor,
+				       const void *builtin)
 {
 	const char *compat, *stock;
 	int compat_len, stock_len;
 	int offs;
 
-	offs = fdt_path_offset(fdt, "/chosen/fdt-handoff");
+	offs = fdt_path_offset(builtin, "/chosen/fdt-handoff");
 	if (offs < 0)
 		return false;
 
-	stock = fdt_getprop(fdt, offs, "stock-compatible", &stock_len);
+	stock = fdt_getprop(builtin, offs, "stock-compatible", &stock_len);
 	if (!stock || stock_len <= 0)
 		return false;
 
-	compat = fdt_getprop(fdt, 0, "compatible", &compat_len);
+	compat = fdt_getprop(vendor, 0, "compatible", &compat_len);
 	if (!compat || compat_len <= 0)
 		return false;
 
@@ -242,7 +243,12 @@ static void __init arm64_fdt_handoff(void)
 	if ((unsigned long)__dtb_end <= (unsigned long)__dtb_start)
 		return;
 
-	if (!fdt_handoff_matches(__dtb_start))
+	/* hr.nohandoff=1 keeps the bootloader's vendor tree (bring-up tests). */
+	if (strstr(boot_command_line, "hr.nohandoff"))
+		return;
+
+	if (!initial_boot_params ||
+	    !fdt_handoff_matches(initial_boot_params, __dtb_start))
 		return;
 
 	strscpy(cmdline, boot_command_line, sizeof(cmdline));

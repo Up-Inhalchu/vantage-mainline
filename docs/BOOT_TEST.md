@@ -99,10 +99,13 @@ chosen {
 };
 ```
 
-When the bootloader passes a tree whose root compatible matches, the kernel
-keeps its memory map, reserved regions and initrd but boots with the
-built-in tree instead, so `fastboot boot` tests the real device tree
-without writing any partition.
+When the bootloader passes a tree whose root compatible matches one of
+the `stock-compatible` strings, the kernel keeps its memory map, reserved
+regions and initrd but boots with the built-in tree instead, so
+`fastboot boot` tests the real device tree without writing any partition.
+Add `hr.nohandoff=1` to the command line to skip the handoff and boot with
+the bootloader's vendor tree (used to compare stock-DTB vs built-in-DTB
+behaviour with the same kernel image).
 
 ## USB console (`hr.usb`)
 

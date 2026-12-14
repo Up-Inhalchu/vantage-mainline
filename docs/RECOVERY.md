@@ -31,7 +31,9 @@ fastboot always uses the USB cable.
 
 ## 3. Test loop that is safe to leave unattended
 
-- Boot with `fastboot boot out/boot-*.img` (no writes).
+- Boot with `fastboot boot out/boot-*.img` (no writes). `hr.nohandoff=1`
+  on the command line keeps the bootloader's vendor DTB; otherwise the
+  built-in DTB is handed off when the vendor root compatible matches.
 - The image carries lockup detectors: `panic=10 panic_on_oops=1
   hardlockup_panic=1 softlockup_panic=1 hung_task_panic=1
   hung_task_timeout_secs=15 nmi_watchdog=1 panic_on_rcu_stall=1`
