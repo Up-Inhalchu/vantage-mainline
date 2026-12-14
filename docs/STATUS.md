@@ -135,6 +135,12 @@ rc6 scheduler snapshots, builds and runs `scripts/verify.sh`.
 and bump `CONFIG_LOCALVERSION` (the `rN` suffix) so the release name shows
 the new base (`7.4.0-rc7-halcyon_rain-aarch64-rN`).
 
+Status of that move: `v7.4-rc7` was requested on 2026-12-14, but the
+kernel.org and GitHub endpoints keep dropping the transfer (git clone ends
+with "early EOF" after ~130 MB). A background retry loop is running; the
+tooling above is ready so the upgrade is one command once the source is on
+disk. Until then rc6 stays the tested base.
+
 Deliberately still on **rc6** for the pending hardware boot test: the image
 under test and the release name are already verified on the phone, and
 switching base invalidates that comparison for no functional gain. Move to
