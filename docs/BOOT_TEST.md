@@ -58,6 +58,17 @@ fastboot reboot
 Even if the mainline kernel cannot mount `/data`, the data is still on the
 partition; flashing the stock boot images back restores the system.
 
+## One command per test round
+
+```sh
+./scripts/next-test.sh out/boot-stockdtb-rsc.img 192.168.10.108:38011
+```
+
+Boots the image with `fastboot boot` (nothing written), waits for Android,
+pulls `/sys/fs/pstore/*` and prints the summary of the mainline log
+(`scripts/pstore_report.sh`). The adb serial is the wireless address or the
+USB serial.
+
 ## Blind debugging (no UART)
 
 `fastboot boot out/boot-panic.img` boots a diagnostic image whose init
