@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>wang2020aa@outlook.com</email>
+		<name>Halcyon Rain</name>
+	</maintainer>
+	<longdescription>
+		Cross-built mainline Linux for the Motorola Signature (XT2603-1,
+		SM8845 / Molokai): 7.4-rc7 with the CachyOS PRJC/PDS scheduler, the
+		official Molokai/vantage device tree and the board drivers, plus a
+		ready boot.img, vendor_boot.img and initramfs for fastboot testing.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">Up-Inhalchu/vantage-mainline</remote-id>
+	</upstream>
+</pkgmetadata>
