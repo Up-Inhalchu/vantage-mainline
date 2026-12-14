@@ -6,11 +6,11 @@
 		<name>Halcyon Rain</name>
 	</maintainer>
 	<longdescription>
-		Cross-builds an arm64 mainline Linux (7.4-rc7 with CachyOS
-		PRJC/PDS) for the Motorola Signature phone (XT2603-1, SM8845 /
-		Molokai) and installs the kernel, board DTB and fastboot images
-		under /usr/share/vantage-mainline. This is a device artifact
-		package, not a kernel for the build machine.
+		Installs the host-side tooling and build dependencies for the
+		Motorola Signature mainline Linux port on the build machine.
+		The arm64 kernel itself is cross-built with
+		/usr/share/vantage-mainline/scripts/build.sh and never installed
+		by Portage.
 	</longdescription>
 	<upstream>
 		<remote-id type="github">Up-Inhalchu/vantage-mainline</remote-id>

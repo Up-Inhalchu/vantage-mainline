@@ -1,61 +1,55 @@
-# Gentoo packaging
+# Gentoo: Portage manages the host, not the phone
 
-The deliverable is packaged for Portage in a local overlay:
+Portage on this machine (Gentoo amd64v3) only handles **host software and
+build dependencies**. The arm64 kernel for the phone is cross-built by the
+scripts and its images are not installed by Portage.
+
+## Package: `app-misc/vantage-mainline-tools`
+
+Live ebuild (git-r3) in the local overlay:
 
 ```
-/var/db/repos/local/app-misc/vantage-mainline/
-├── vantage-mainline-7.4.0_rc7.ebuild
+/var/db/repos/local/app-misc/vantage-mainline-tools/
+├── vantage-mainline-tools-9999.ebuild
 ├── metadata.xml
 └── Manifest
 ```
 
-It is deliberately **not** in `sys-kernel`: the package cross-builds arm64
-phone images on an x86_64 host and installs data under
-`/usr/share/vantage-mainline`, never a kernel for the build machine.
+Copy kept in `packaging/gentoo/`.
 
-A copy lives in `packaging/gentoo/` in this repository.
+What it does:
 
-## Package
+- pulls `https://github.com/Up-Inhalchu/vantage-mainline` (`main`)
+- installs the tooling into `/usr/share/vantage-mainline/`
+  (`scripts/`, `configs/`, `dts/`, `patches/`, `overlay/`, `docs/`)
+- pulls the build dependencies as `RDEPEND`: `llvm-core/clang`,
+  `llvm-core/lld`, `llvm-core/llvm`, `dev-lang/zig`, `sys-devel/bc`,
+  `sys-devel/bison`, `sys-devel/flex`, `app-arch/cpio`, `dev-build/make`,
+  `sys-libs/ncurses`, `sys-libs/zlib`, `dev-libs/openssl`
+- adds `/usr/bin/vantage-build -> .../scripts/build.sh`
 
-`app-misc/vantage-mainline-7.4.0_rc7`
+It never compiles a kernel and never installs anything for the phone.
 
-- Uses the 7.4-rc6 base tarball plus the 850 KB cgit delta to build a 7.4-rc7
-  tree (no second full kernel download).
-- Fetches this repository with `git-r3`.
-- `src_compile` runs `scripts/build.sh` with `PRJC_RC7=1
-  SKIP_SCHED_OVERLAY=1` (PRJC + the rc7-merged scheduler files), builds the
-  initramfs and packs `boot.img` / `vendor_boot.img`.
-- Installs into `/usr/share/vantage-mainline/`:
-  `Image`, `kaanapali-motorola-vantage.dtb`, `boot.img`, `vendor_boot.img`,
-  `initramfs.cpio.gz`, plus the main docs.
+## Building the phone kernel (outside Portage)
 
-Release name of the installed kernel: `7.4.0-rc7-halcyon_rain-aarch64-r0`.
+```sh
+cp /home/halcyon_rain/cachyos-7.4-rc6-2.tar.gz /home/halcyon_rain/rc6-to-rc7.diff ~/src/   # or any location
+tar xzf cachyos-7.4-rc6-2.tar.gz && cd cachyos-7.4-rc6-2
+patch -p1 -R < ../rc6-to-rc7.diff                # 850 KB delta -> 7.4-rc7
+PRJC_RC7=1 SKIP_SCHED_OVERLAY=1 \
+  /usr/share/vantage-mainline/scripts/build.sh "$PWD" r0
+/usr/share/vantage-mainline/scripts/mkinitramfs.sh
+/usr/share/vantage-mainline/scripts/mkimage.sh \
+  "$PWD/arch/arm64/boot/Image" \
+  "$PWD/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb"
+```
 
-## Requirements
-
-- distfiles: `cachyos-7.4-rc6-2.tar.gz` and `rc6-to-rc7.diff`
-  (both are already in `/var/cache/distfiles` on this machine).
-- `dev-lang/zig` (initramfs), `llvm-core/clang`, `llvm-core/lld`,
-  `sys-devel/bc`, `app-arch/cpio`.
+Result: `7.4.0-rc7-halcyon_rain-aarch64-r0` and
+`out/boot*.img` / `out/vendor_boot.img` for `fastboot boot`.
 
 ## Commands
 
 ```sh
-emerge -1 app-misc/vantage-mainline
-ls /usr/share/vantage-mainline/
+emerge -1 app-misc/vantage-mainline-tools
+/usr/bin/vantage-build /path/to/linux-7.4-rc7 r0
 ```
-
-Validated on 2026-12-14: `emerge` completed and the cross-built `Image`
-reports `7.4.0-rc7-halcyon_rain-aarch64-r0` (`portage@localhost`,
-clang 23.1.7). This kernel only runs on the phone. Installed files:
-
-```
-boot.img                           39 MB   fastboot flashable
-Image                              38 MB   arm64 kernel
-initramfs.cpio.gz                 406 KB   bring-up initramfs
-kaanapali-motorola-vantage.dtb    117 KB   board DTB (fdt-handoff)
-vendor_boot.img                   123 KB   DTB-only vendor_boot
-```
-
-The kernel is cross-built for arm64; it is not a host kernel and Portage
-does not touch `/boot`.
