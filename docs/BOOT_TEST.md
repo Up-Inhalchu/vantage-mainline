@@ -137,6 +137,12 @@ fastboot flash init_boot_a /path/to/fw_vantage/init_boot_ksu.img
 `init_boot` holds no user data; `init_boot_ksu.img` is the exact image the
 phone boots today.
 
+## Recovery
+
+Read `docs/RECOVERY.md` first. In short: `fastboot boot` writes nothing and
+a 10-15 s Power long-press always returns to stock Android; adb comes back
+on `192.168.10.108:5555` (wired adb is broken on this unit).
+
 ## What success looks like
 
 In the pstore log, after the ICC/RPMh lines, the next meaningful markers are:

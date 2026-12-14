@@ -209,6 +209,18 @@ static int builtin(int argc, char **argv)
 	return 0;
 }
 
+static void arm_hardware_watchdog(void)
+{
+	int fd = open("/dev/watchdog", O_WRONLY);
+
+	if (fd < 0) {
+		printf("init: no /dev/watchdog\n");
+		return;
+	}
+	/* Keep the fd open and never pet it: a hang now resets the phone. */
+	printf("init: hardware watchdog armed (not petted), a hang resets\n");
+}
+
 static void run_line(char *line)
 {
 	char *argv[MAX_ARGS];
@@ -337,6 +349,8 @@ int main(void)
 	printf("\n== ALOR/vantage bring-up init ==\n");
 
 	run_script("/init.sh");
+
+	arm_hardware_watchdog();
 
 	if (cmdline_has("hr.usb"))
 		usb_acm_gadget();
