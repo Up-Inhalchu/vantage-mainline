@@ -11,7 +11,7 @@ set -uo pipefail
 
 ADB=${ADB:-adb}
 HOST=${1:-}
-PORT=${2:-5555}
+PORT=${2:-47293}
 
 try() {
 	$ADB connect "$1:$2" >/dev/null 2>&1

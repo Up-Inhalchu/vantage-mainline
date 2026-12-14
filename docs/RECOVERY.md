@@ -18,11 +18,11 @@ fastboot reboot
 ## 2. adb after any reboot
 
 Wired adb is broken on this phone; adb is used over Wi-Fi and
-`persist.adb.tcp.port=5555` is set, so adbd comes back on port 5555:
+`persist.adb.tcp.port=47293` is set, so adbd comes back on port 5555:
 
 ```sh
 ./scripts/adb-net.sh                 # scans the LAN and connects
-adb connect 192.168.10.108:5555      # or the known address
+adb connect 192.168.10.100:47293      # or the known address
 ```
 
 fastboot always uses the USB cable.
@@ -37,7 +37,7 @@ fastboot always uses the USB cable.
 - Logs survive in ramoops; read them from Android:
 
 ```sh
-./scripts/next-test.sh out/boot-safe.img 192.168.10.108:5555
+./scripts/next-test.sh out/boot-safe.img 192.168.10.100:47293
 ```
 
 ## 4. If a test ever gets flashed

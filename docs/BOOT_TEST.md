@@ -141,7 +141,7 @@ phone boots today.
 
 Read `docs/RECOVERY.md` first. In short: `fastboot boot` writes nothing and
 a 10-15 s Power long-press always returns to stock Android; adb comes back
-on `192.168.10.108:5555` (wired adb is broken on this unit).
+on `192.168.10.100:47293` (wired adb is broken on this unit).
 
 ## What success looks like
 
