@@ -90,3 +90,15 @@ When the bootloader passes a tree whose root compatible matches, the kernel
 keeps its memory map, reserved regions and initrd but boots with the
 built-in tree instead, so `fastboot boot` tests the real device tree
 without writing any partition.
+
+## USB console (`hr.usb`)
+
+With `hr.usb=1` on the command line the initramfs mounts configfs and binds
+a USB ACM gadget to the first UDC, which shows up as `ttyGS0` on the host
+(115200 8N1). It needs `CONFIG_USB_CONFIGFS`, `CONFIG_USB_CONFIGFS_ACM`,
+dwc3 and the QMP/eUSB2 PHYs. This is the replacement for a UART when
+bringing the board up.
+
+Note: the ramdisk actually used by `fastboot boot` is the one in
+`init_boot`, so this only works once our initramfs is in `init_boot_a`
+(stock `init_boot_ksu.img` kept for rollback).

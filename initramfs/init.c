@@ -225,6 +225,77 @@ static void run_line(char *line)
 		run(argv);
 }
 
+static int write_file(const char *dir, const char *name, const char *val)
+{
+	char path[256];
+	int fd;
+
+	snprintf(path, sizeof(path), "%s/%s", dir, name);
+	fd = open(path, O_WRONLY);
+	if (fd < 0)
+		return -errno;
+	if (write(fd, val, strlen(val)) != (ssize_t)strlen(val)) {
+		close(fd);
+		return -EIO;
+	}
+	close(fd);
+	return 0;
+}
+
+/*
+ * Bring up a USB ACM serial gadget so the initramfs can be driven over the
+ * phone's USB port when no UART is available (ttyGS0 on the host side).
+ */
+static int usb_acm_gadget(void)
+{
+	static const char *const gadget = "/sys/kernel/config/usb_gadget/g1";
+	static const char *const config = "/sys/kernel/config/usb_gadget/g1/configs/c.1";
+	static const char *const func = "/sys/kernel/config/usb_gadget/g1/functions/acm.GS0";
+	static const char *const link = "/sys/kernel/config/usb_gadget/g1/configs/c.1/acm.GS0";
+	char udc[64] = "";
+	DIR *d;
+	struct dirent *de;
+
+	mkdir("/sys/kernel/config", 0755);
+	mount("configfs", "/sys/kernel/config", "configfs", 0, NULL);
+
+	d = opendir("/sys/class/udc");
+	if (!d) {
+		printf("usb: no UDC available\n");
+		return -ENODEV;
+	}
+	while ((de = readdir(d))) {
+		if (de->d_name[0] == '.')
+			continue;
+		snprintf(udc, sizeof(udc), "%s", de->d_name);
+		break;
+	}
+	closedir(d);
+	if (!udc[0]) {
+		printf("usb: no UDC controller\n");
+		return -ENODEV;
+	}
+
+	mkdir(gadget, 0755);
+	mkdir(config, 0755);
+	mkdir(func, 0755);
+	symlink(func, link);
+
+	write_file(gadget, "idVendor", "0x1d6b");
+	write_file(gadget, "idProduct", "0x0104");
+	write_file(gadget, "bcdDevice", "0x0100");
+	write_file(gadget, "bcdUSB", "0x0200");
+	write_file(config, "MaxPower", "500");
+
+	if (write_file(gadget, "UDC", udc)) {
+		printf("usb: failed to bind UDC %s\n", udc);
+		return -EIO;
+	}
+
+	printf("usb: ACM gadget bound to %s (ttyGS0 on the host)\n", udc);
+	return 0;
+}
+
 static int cmdline_has(const char *key)
 {
 	char buf[2048];
@@ -266,6 +337,9 @@ int main(void)
 	printf("\n== ALOR/vantage bring-up init ==\n");
 
 	run_script("/init.sh");
+
+	if (cmdline_has("hr.usb"))
+		usb_acm_gadget();
 
 	if (cmdline_has("hr.panic")) {
 		int fd;
