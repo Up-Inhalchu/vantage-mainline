@@ -1,0 +1,103 @@
+--- a/include/linux/sched.h
++++ b/include/linux/sched.h
+@@ -884,12 +884,26 @@
+ 	int				wake_cpu;
+ 	/* CPU charged while is_blocked && in_iowait. */
+ 	int				iowait_cpu;
++#endif /* !CONFIG_SCHED_ALT */
+ 
+ 	int				prio;
+ 	int				static_prio;
+ 	int				normal_prio;
+ 	unsigned int			rt_priority;
+ 
++#ifdef CONFIG_SCHED_ALT
++	u64				last_ran;
++	s64				time_slice;
++	struct list_head		sq_node;
++#ifdef CONFIG_SCHED_BMQ
++	int				boost_prio;
++#endif /* CONFIG_SCHED_BMQ */
++#ifdef CONFIG_SCHED_PDS
++	u64				deadline;
++#endif /* CONFIG_SCHED_PDS */
++	/* sched_clock time spent running */
++	u64				sched_time;
++#else /* !CONFIG_SCHED_ALT */
+ 	struct sched_entity		se;
+ 	struct sched_rt_entity		rt;
+ 	struct sched_dl_entity		dl;
+--- a/kernel/sched/syscalls.c
++++ b/kernel/sched/syscalls.c
+@@ -537,6 +537,7 @@
+ 	return 0;
+ }
+ 
++#ifndef CONFIG_SCHED_ALT
+ static bool fair_params_changed(struct task_struct *p,
+ 				const struct sched_attr *attr)
+ {
+@@ -568,6 +569,7 @@
+ 
+ 	return false;
+ }
++#endif /* !CONFIG_SCHED_ALT */
+ 
+ int __sched_setscheduler(struct task_struct *p,
+ 			const struct sched_attr *attr,
+@@ -687,21 +689,30 @@
+ 		goto unlock;
+ 	}
+ 
++#ifndef CONFIG_SCHED_ALT
+ 	retval = scx_check_setscheduler(p, policy);
+ 	if (retval)
+ 		goto unlock;
++#endif /* !CONFIG_SCHED_ALT */
+ 
+ 	/*
+ 	 * If not changing anything there's no need to proceed further,
+ 	 * but store a possible modification of reset_on_fork.
+ 	 */
+ 	if (unlikely(policy == p->policy)) {
++#ifdef CONFIG_SCHED_ALT
++		if (!rt_policy(policy) &&
++		    NICE_TO_PRIO(attr->sched_nice) != p->static_prio)
++#else
+ 		if (fair_policy(policy) && fair_params_changed(p, attr))
++#endif /* !CONFIG_SCHED_ALT */
+ 			goto change;
+ 		if (rt_policy(policy) && attr->sched_priority != p->rt_priority)
+ 			goto change;
++#ifndef CONFIG_SCHED_ALT
+ 		if (dl_policy(policy) && dl_param_changed(p, attr))
+ 			goto change;
++#endif /* !CONFIG_SCHED_ALT */
+ 		if (attr->sched_flags & SCHED_FLAG_UTIL_CLAMP)
+ 			goto change;
+ 
+@@ -742,11 +753,16 @@
+ 			}
+ 		}
+ 	}
++#endif /* !CONFIG_SCHED_ALT */
+ 
+ 	/* Re-check policy now with rq lock held: */
+ 	if (unlikely(oldpolicy != -1 && oldpolicy != p->policy)) {
+ 		policy = oldpolicy = -1;
++#ifdef CONFIG_SCHED_ALT
++		task_access_unlock(p, &rf);
++#else
+ 		task_rq_unlock(rq, p, &rf);
++#endif /* !CONFIG_SCHED_ALT */
+ 		if (cpuset_locked) {
+ 			cpuset_unlock();
+ 			cpuset_locked = false;
+@@ -754,6 +770,7 @@
+ 		goto recheck;
+ 	}
+ 
++#ifndef CONFIG_SCHED_ALT
+ 	/*
+ 	 * If setscheduling to SCHED_DEADLINE (or changing the parameters
+ 	 * of a SCHED_DEADLINE task) we need to check if enough bandwidth

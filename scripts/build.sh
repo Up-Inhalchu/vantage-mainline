@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the ALOR/vantage mainline bring-up kernel.
-# Usage: ./scripts/build.sh /path/to/linux-7.4-rc6
+# Usage: ./scripts/build.sh /path/to/linux-7.4-rc6 [rN]
+#        SKIP_SCHED_OVERLAY=1 ./scripts/build.sh /path/to/linux-7.4-rc7 r1
 set -euo pipefail
 
 KERNEL=${1:?usage: $0 /path/to/linux-7.4-rc6 [rN]}
@@ -11,10 +12,23 @@ cd "$KERNEL"
 echo "== applying CachyOS PRJC 7.4 patch (reject allowed) =="
 git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy.patch" 2>/dev/null || \
 	patch -p1 --forward < "$HERE/patches/0001-prjc-cachy.patch" || true
-find . -name '*.rej' -delete
+nrej=$(find . -name '*.rej' | wc -l)
+if [ "$nrej" -ne 0 ]; then
+	echo "NOTE: $nrej reject(s) from the PRJC patch:"
+	find . -name '*.rej'
+fi
 
 echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="
-cp -a "$HERE/overlay/." .
+if [ -n "${SKIP_SCHED_OVERLAY:-}" ]; then
+	# Newer -rc: the two PRJC-touched scheduler files come from the
+	# 0003 patch instead of the rc6 snapshot in overlay/.
+	rsync -a --exclude 'include/linux/sched.h' \
+		--exclude 'kernel/sched/syscalls.c' "$HERE/overlay/." .
+	echo "== applying PRJC manual fixes (0003) =="
+	patch -p1 --forward < "$HERE/patches/0003-prjc-manual-fix.patch" || true
+else
+	cp -a "$HERE/overlay/." .
+fi
 
 echo "== applying kaanapali DSI1 patch =="
 patch -p1 --forward < "$HERE/patches/0002-kaanapali-dsi1.patch" || true
