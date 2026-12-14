@@ -99,6 +99,17 @@ Checks the Image, the release name, the board DTB, DTB-vs-driver coverage
 and the board options (`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, GPUCC,
 DRM + panel, touch, pstore).
 
+### Moving to a newer -rc
+
+Whole trees are large; the tag-to-tag delta is not:
+
+```sh
+curl -o delta.diff 'https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/rawdiff/?id=v7.4-rc6&id2=v7.4-rc7'
+# cgit emits rawdiff reversed: apply with -R on an old-base tree
+patch -p1 -R < delta.diff
+SKIP_SCHED_OVERLAY=1 ./scripts/build.sh "$PWD" r1
+```
+
 ## Test on the phone
 
 Nothing is flashed by default:

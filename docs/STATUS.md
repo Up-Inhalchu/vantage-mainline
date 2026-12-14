@@ -139,6 +139,21 @@ rc6 scheduler snapshots, builds and runs `scripts/verify.sh`.
 and bump `CONFIG_LOCALVERSION` (the `rN` suffix) so the release name shows
 the new base (`7.4.0-rc7-halcyon_rain-aarch64-rN`).
 
+### Cheap route: tag-to-tag delta (used for rc6 -> rc7)
+
+A full tree is ~230 MB over a slow link; the delta is under 1 MB:
+
+```sh
+curl -o rc6-to-rc7.diff \
+  'https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/rawdiff/?id=v7.4-rc6&id2=v7.4-rc7'
+tar xzf cachyos-7.4-rc6-2.tar.gz           # any copy of the old base
+cd cachyos-7.4-rc6-2
+patch -p1 -R < ../rc6-to-rc7.diff          # cgit emits this diff reversed
+SKIP_SCHED_OVERLAY=1 ../../vantage-port/scripts/build.sh "$PWD" r1
+```
+
+`patch -R` with cgit's `rawdiff` produced EXTRAVERSION `-rc7` with 0 rejects.
+
 Status of that move: `v7.4-rc7` was requested on 2026-12-14, but the
 kernel.org and GitHub endpoints keep dropping the transfer (git clone ends
 with "early EOF" after ~130 MB). A background retry loop is running; the
