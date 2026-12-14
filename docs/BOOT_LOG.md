@@ -4,7 +4,7 @@
 
 - bootloader (MBM-3.0-vantage_g) **accepted and booted** the image
   (`Sending 'boot.img' OKAY / Booting OKAY`)
-- kernel: `7.4.0-rc6-halcyon_rain-aarch64-r1`
+- kernel: `7.4.0-rc6-halcyon_rain-aarch64-r0`
 - the phone stayed on the mainline kernel (no adb, no fastboot) until a
   forced reboot
 - no log was preserved: this image did not panic

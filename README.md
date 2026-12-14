@@ -24,7 +24,7 @@ On hardware:
 
 In the tree (built and clean-room verified, see below):
 
-- [x] Linux 7.4-rc6 arm64 with CachyOS PRJC/PDS (`7.4.0-rc6-halcyon_rain-aarch64-r1`)
+- [x] Linux 7.4-rc6 arm64 with CachyOS PRJC/PDS (`7.4.0-rc6-halcyon_rain-aarch64-r0`)
 - [x] Official Molokai/vantage upstream series backported
 - [x] TLMM, GCC, GPUCC, DISPCC, TCSRCC (Kaanapali drivers + Molokai deltas)
 - [x] RPMh RSC/clock/regulators, SPMI arbiter, PMIC children
@@ -41,8 +41,8 @@ In the tree (built and clean-room verified, see below):
 ## Kernel identity
 
 ```
-package:   linux-halcyon_rain-aarch64-7.4.0-rc6-r1
-uname -r:  7.4.0-rc6-halcyon_rain-aarch64-r1
+package:   linux-halcyon_rain-aarch64-7.4.0-rc6-r0
+uname -r:  7.4.0-rc6-halcyon_rain-aarch64-r0
 ```
 
 The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision

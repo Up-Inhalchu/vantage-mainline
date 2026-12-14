@@ -38,7 +38,7 @@ repository (`scripts/build.sh`), a full build succeeds:
 ```
 Image:            arch/arm64/boot/Image
 DTB:              arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
-kernelrelease:    7.4.0-rc6-halcyon_rain-aarch64-r1
+kernelrelease:    7.4.0-rc6-halcyon_rain-aarch64-r0
 ```
 
 `scripts/verify.sh` on that tree reports **176 enabled device-tree nodes with
