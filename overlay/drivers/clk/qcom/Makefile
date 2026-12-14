@@ -201,7 +201,6 @@ obj-$(CONFIG_SM_GCC_8650) += gcc-sm8650.o
 obj-$(CONFIG_SM_GCC_8750) += gcc-sm8750.o
 obj-$(CONFIG_SM_GCC_ALOR) += gcc-alor.o
 obj-$(CONFIG_SM_GCC_ALOR) += vdd-class.o
-obj-$(CONFIG_SM_CAMCC_ALOR) += camcc-alor.o
 obj-$(CONFIG_SM_GCC_MILOS) += gcc-milos.o
 obj-$(CONFIG_SM_GPUCC_4450) += gpucc-sm4450.o
 obj-$(CONFIG_SM_GPUCC_6115) += gpucc-sm6115.o
