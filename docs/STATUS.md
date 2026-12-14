@@ -8,7 +8,7 @@ Two lines share one tree layout:
 
 | Line | Script | Purpose |
 |---|---|---|
-| **7.4 + PDS** | `scripts/build.sh` | the deliverable: `7.4.0-rc6-halcyon_rain-aarch64-rN`, CachyOS PRJC/PDS |
+| **7.4 + PDS** | `scripts/build.sh` | the deliverable: `7.4.0-rc7-halcyon_rain-aarch64-rN`, CachyOS PRJC/PDS |
 | linux-next | `scripts/build-next.sh` | hardware bring-up reference (official Molokai series) |
 
 The upstream work this project follows is documented in

@@ -4,7 +4,7 @@ Mainline Linux bring-up for the Motorola Signature `XT2603-1`
 (`vantage`, Qualcomm **SM8845 / Molokai**, a Kaanapali derivative; the
 vendor software platform string is `canoe`).
 
-Goal: Linux **7.4-rc6** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
+Goal: Linux **7.4-rc7** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 
 > **STATUS: boots to driver probing on hardware; not yet to a shell.**
 > `fastboot boot` accepts the image and the kernel runs, but the log stops
@@ -24,7 +24,7 @@ On hardware:
 
 In the tree (built and clean-room verified, see below):
 
-- [x] Linux 7.4-rc6 arm64 with CachyOS PRJC/PDS (`7.4.0-rc6-halcyon_rain-aarch64-r0`)
+- [x] Linux 7.4-rc7 arm64 with CachyOS PRJC/PDS (`7.4.0-rc7-halcyon_rain-aarch64-r0`)
 - [x] Official Molokai/vantage upstream series backported
 - [x] TLMM, GCC, GPUCC, DISPCC, TCSRCC (Kaanapali drivers + Molokai deltas)
 - [x] RPMh RSC/clock/regulators, SPMI arbiter, PMIC children
@@ -41,8 +41,8 @@ In the tree (built and clean-room verified, see below):
 ## Kernel identity
 
 ```
-package:   linux-halcyon_rain-aarch64-7.4.0-rc6-r0
-uname -r:  7.4.0-rc6-halcyon_rain-aarch64-r0
+package:   linux-halcyon_rain-aarch64-7.4.0-rc7-r0
+uname -r:  7.4.0-rc7-halcyon_rain-aarch64-r0
 ```
 
 The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
@@ -65,7 +65,7 @@ The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 
 | Line | Script | Purpose |
 |---|---|---|
-| **7.4 + PDS** | `scripts/build.sh` | the deliverable kernel |
+| **7.4-rc7 + PDS** | `scripts/build.sh` | the deliverable kernel |
 | linux-next | `scripts/build-next.sh` | reference for the official upstream path |
 
 ## Build
