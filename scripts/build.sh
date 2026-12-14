@@ -38,7 +38,7 @@ echo "== applying kaanapali DSI1 patch =="
 patch -p1 --forward < "$HERE/patches/0002-kaanapali-dsi1.patch" || true
 
 echo "== installing vantage defconfig =="
-cp "$HERE/configs/vantage_defconfig" arch/arm64/configs/vantage_defconfig
+cp "${CONFIG_FILE:-$HERE/configs/vantage_defconfig}" arch/arm64/configs/vantage_defconfig
 if [ -n "$REV" ]; then
 	sed -i "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=\"-halcyon_rain-aarch64-$REV\"/" \
 		arch/arm64/configs/vantage_defconfig
