@@ -35,6 +35,11 @@
 		#size-cells = <2>;
 		ranges;
 
+		fdt-handoff {
+			stock-compatible = "qcom,alor", "qcom,molokai";
+			keep-initrd;
+		};
+
 		framebuffer0: framebuffer@fc800000 {
 			compatible = "simple-framebuffer";
 			reg = <0x0 0xfc800000 0x0 0x2b00000>;

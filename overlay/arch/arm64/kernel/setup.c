@@ -173,47 +173,86 @@ extern char __dtb_start[];
 extern char __dtb_end[];
 
 /*
- * The bootloader of this phone only boots its own vendor device tree. When
- * it passes that tree, boot with the tree built into the kernel instead:
- * the vendor scan above already populated memblock with the usable memory,
- * the firmware reservations and the initrd, so re-scanning the built-in tree
- * only replaces the live tree. The bootloader command line is kept.
+ * The bootloaders of many phones only boot the vendor device tree from their
+ * own images. A device tree built into the kernel describes the vendor tree
+ * it replaces with /chosen/fdt-handoff, using the upstream binding
+ * (Documentation/devicetree/bindings/arm/fdt-handoff.yaml):
+ *
+ *	chosen {
+ *		fdt-handoff {
+ *			stock-compatible = "qcom,alor";
+ *			keep-initrd;
+ *		};
+ *	};
+ *
+ * When the bootloader passes such a tree, keep its memory map, reserved
+ * regions and initrd (already scanned by setup_machine_fdt()) and boot with
+ * the built-in tree instead. The bootloader command line is kept.
  */
-static bool __init compat_has(const char *compat, int len, const char *needle)
+static bool __init fdt_str_in_prop(const void *prop, int len, const char *want)
 {
-	size_t nlen = strlen(needle);
-	int i;
+	const char *p = prop;
+	int left = len;
+	size_t wlen = strlen(want);
 
-	for (i = 0; i + nlen <= len; i++)
-		if (!memcmp(compat + i, needle, nlen))
+	while (left > 0) {
+		size_t n = strnlen(p, left);
+
+		if (n == wlen && !memcmp(p, want, wlen))
 			return true;
+		p += n + 1;
+		left -= n + 1;
+	}
+	return false;
+}
+
+static bool __init fdt_handoff_matches(const void *fdt)
+{
+	const char *compat, *stock;
+	int compat_len, stock_len;
+	int offs;
+
+	offs = fdt_path_offset(fdt, "/chosen/fdt-handoff");
+	if (offs < 0)
+		return false;
+
+	stock = fdt_getprop(fdt, offs, "stock-compatible", &stock_len);
+	if (!stock || stock_len <= 0)
+		return false;
+
+	compat = fdt_getprop(fdt, 0, "compatible", &compat_len);
+	if (!compat || compat_len <= 0)
+		return false;
+
+	while (stock_len > 0) {
+		size_t n = strnlen(stock, stock_len);
+
+		if (fdt_str_in_prop(compat, compat_len, stock))
+			return true;
+		stock += n + 1;
+		stock_len -= n + 1;
+	}
 	return false;
 }
 
 static void __init arm64_fdt_handoff(void)
 {
 	static char cmdline[COMMAND_LINE_SIZE];
-	void *dt_virt;
-	int size = 0;
-	const char *compat;
-	int len;
 
 	if ((unsigned long)__dtb_end <= (unsigned long)__dtb_start)
 		return;
 
-	compat = fdt_getprop(initial_boot_params, 0, "compatible", &len);
-	if (!compat ||
-	    (!compat_has(compat, len, "qcom,alor") &&
-	     !compat_has(compat, len, "qcom,molokai")))
+	if (!fdt_handoff_matches(__dtb_start))
 		return;
 
 	strscpy(cmdline, boot_command_line, sizeof(cmdline));
 
-	dt_virt = fixmap_remap_fdt(__pa(__dtb_start), &size, PAGE_KERNEL);
-	if (!dt_virt)
-		return;
-
-	if (!early_init_dt_scan(dt_virt, __pa(__dtb_start)))
+	/*
+	 * __dtb_start is part of the kernel image and already mapped, so no
+	 * fixmap remap is needed (and remapping would alias the vendor FDT
+	 * mapping in the shared fixmap window).
+	 */
+	if (!early_init_dt_scan(__dtb_start, __pa(__dtb_start)))
 		return;
 
 	strscpy(boot_command_line, cmdline, sizeof(cmdline));

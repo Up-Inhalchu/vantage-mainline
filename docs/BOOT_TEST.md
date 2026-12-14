@@ -74,8 +74,19 @@ gunzip -c last.gz | less
 ## Built-in DTB handoff (no vendor_boot flash)
 
 With `CONFIG_ARM64_FDT_HANDOFF=y` the kernel Image embeds
-`kaanapali-motorola-vantage.dtb`. When the bootloader passes the stock
-vendor tree (root compatible contains `qcom,alor` / `qcom,molokai`), the
-kernel keeps the bootloader's memory map, reserved regions and initrd but
-boots with the built-in tree instead. This makes `fastboot boot` test the
-real device tree without touching any partition.
+`kaanapali-motorola-vantage.dtb`. Following the upstream
+`fdt-handoff.yaml` binding, the built-in tree carries:
+
+```
+chosen {
+	fdt-handoff {
+		stock-compatible = "qcom,alor", "qcom,molokai";
+		keep-initrd;
+	};
+};
+```
+
+When the bootloader passes a tree whose root compatible matches, the kernel
+keeps its memory map, reserved regions and initrd but boots with the
+built-in tree instead, so `fastboot boot` tests the real device tree
+without writing any partition.
