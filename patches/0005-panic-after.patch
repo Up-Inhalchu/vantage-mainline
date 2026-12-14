@@ -37,7 +37,7 @@
 +			mod_timer(&panic_after_timer,
 +				  jiffies + panic_after_secs * HZ);
 +		else
-+			del_timer_sync(&panic_after_timer);
++			timer_delete_sync(&panic_after_timer);
 +	}
 +	return ret;
 +}
