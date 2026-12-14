@@ -41,5 +41,17 @@ emerge -1 sys-kernel/linux-halcyon_rain-aarch64
 ls /usr/lib/linux-halcyon_rain-aarch64/
 ```
 
+Validated on 2026-12-14: `emerge` completed, installed 75 MiB, and the
+installed `Image` reports `7.4.0-rc7-halcyon_rain-aarch64-r0`
+(`portage@localhost`, clang 23.1.7). Installed files:
+
+```
+boot.img                           39 MB   fastboot flashable
+Image                              38 MB   arm64 kernel
+initramfs.cpio.gz                 406 KB   bring-up initramfs
+kaanapali-motorola-vantage.dtb    117 KB   board DTB (fdt-handoff)
+vendor_boot.img                   123 KB   DTB-only vendor_boot
+```
+
 The kernel is cross-built for arm64; it is not a host kernel and Portage
 does not touch `/boot`.

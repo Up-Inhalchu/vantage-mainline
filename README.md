@@ -68,7 +68,17 @@ The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 | **7.4-rc7 + PDS** | `scripts/build.sh` | the deliverable kernel |
 | linux-next | `scripts/build-next.sh` | reference for the official upstream path |
 
-## Build
+## Build (Portage)
+
+```sh
+emerge -1 sys-kernel/linux-halcyon_rain-aarch64
+```
+
+Packaged in the local overlay (copy in `packaging/gentoo/`); see
+`docs/GENTOO.md`. The same tree can be built by hand with
+`scripts/build.sh`.
+
+## Build (manual)
 
 Requirements: a Linux 7.4-rc6 source tree, Clang/LLVM, make, bc, bison,
 flex, pahole, lz4, zstd, cpio, rsync, zig (initramfs), Python 3.
