@@ -110,6 +110,13 @@ patch -p1 -R < delta.diff
 SKIP_SCHED_OVERLAY=1 ./scripts/build.sh "$PWD" r1
 ```
 
+If the PRJC patch rejects scheduler hunks on the new base, the merged
+scheduler files in `patches/prjc-rc7-sched/` are installed with:
+
+```sh
+PRJC_RC7=1 SKIP_SCHED_OVERLAY=1 ./scripts/build.sh /path/to/linux-7.4-rc7 r1
+```
+
 ## Test on the phone
 
 Nothing is flashed by default:
