@@ -122,11 +122,12 @@ The repository applies on top of any 7.4 tree; only whole files are
 overlaid, so a rebase is mechanical:
 
 ```sh
-git clone --depth 1 -b v7.4-rc7 \
-  https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git linux-7.4-rc7
-./scripts/build.sh linux-7.4-rc7 r1      # PRJC patch with fuzz allowed
-./scripts/verify.sh linux-7.4-rc7
+./scripts/upgrade-base.sh v7.4-rc7 r1
 ```
+
+which clones the tag, applies PRJC plus the manual fixes
+(`patches/0003-prjc-manual-fix.patch`), overlays this repository without the
+rc6 scheduler snapshots, builds and runs `scripts/verify.sh`.
 
 and bump `CONFIG_LOCALVERSION` (the `rN` suffix) so the release name shows
 the new base (`7.4.0-rc7-halcyon_rain-aarch64-rN`).
