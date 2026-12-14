@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Pull the GPU/adreno firmware of this phone out of the stock firmware zip.
+#
+# Usage: ./scripts/fetch_firmware.sh <stock-firmware.zip> [outdir]
+#
+# The vendor partition lives inside super.img_sparsechunk.N in the zip.
+# This script extracts the chunks, reads the vendor partition in place and
+# copies the files the mainline adreno driver asks for (see
+# drivers/gpu/drm/msm/adreno/a8xx_catalog.c, gen80900_*).
+set -euo pipefail
+
+ZIP=${1:?usage: $0 <stock-firmware.zip> [outdir]}
+OUT=${2:-$PWD/firmware}
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+WANT="gen80900_gmu.bin gen80900_sqe.fw gen80900_aqe.fw zap.mbn zap.mdt"
+
+echo "== extracting super chunks =="
+unzip -j -o "$ZIP" 'super.img_sparsechunk.*' -d "$WORK" >/dev/null
+
+echo "== extracting vendor partition =="
+python3 "$HERE/scripts/super_extract.py" extract vendor_a "$WORK/vendor.img" "$WORK"/super.img_sparsechunk.* >/dev/null
+
+mkdir -p "$OUT"
+
+echo "== copying firmware =="
+tmp=$(mktemp -d)
+trap 'rm -rf "$WORK" "$tmp"' EXIT
+
+# Walk the EROFS tree for the wanted names.
+find_in_vendor() {
+	local name=$1
+	local dirs
+	for d in /vendor/firmware_mnt/image /vendor/firmware /vendor/etc/firmware; do
+		if python3 "$HERE/scripts/erofs_extract.py" extract "$WORK/vendor.img" "$d/$name" \
+			"$OUT/$name" 2>/dev/null; then
+			echo "  found $d/$name"
+			return 0
+		fi
+	done
+	return 1
+}
+
+found=0
+for f in $WANT; do
+	find_in_vendor "$f" && found=$((found + 1))
+done
+
+echo "== $found file(s) in $OUT =="
+ls -la "$OUT"
+if [ "$found" -eq 0 ]; then
+	echo "Nothing matched; list the vendor firmware directory with:" >&2
+	echo "  python3 $HERE/scripts/erofs_extract.py list $WORK/vendor.img /vendor/firmware_mnt/image" >&2
+	exit 1
+fi

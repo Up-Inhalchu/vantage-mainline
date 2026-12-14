@@ -54,3 +54,17 @@ Why:
    be extracted from the stock image and accepted by the mainline firmware
    loader names.
 4. Once `/dev/dri/card0` exists: build Mesa with Freedreno + Turnip and test.
+
+## Firmware
+
+The mainline adreno driver asks for `gen80900_gmu.bin`, `gen80900_sqe.fw`
+and `gen80900_aqe.fw` for the Adreno 829 (see `a8xx_catalog.c`). They are
+inside the stock vendor partition in the firmware zip:
+
+```sh
+./scripts/fetch_firmware.sh /path/to/XT2603-*.zip
+```
+
+The script extracts `super.img_sparsechunk.*` from the zip and copies the
+files it finds in `/vendor/firmware_mnt/image` into `./firmware/`. Install
+them as `/lib/firmware/` files (or into the initramfs) for the GPU to probe.
