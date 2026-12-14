@@ -81,3 +81,46 @@ detectors were disabled in the config (`CONFIG_HARDLOCKUP_DETECTOR`,
 Fix for the next attempt: enable pseudo-NMI and the hardlockup detector,
 then boot with `hardlockup_panic=1`. A spin hang with IRQs disabled will
 panic from the NMI and leave a backtrace in ramoops.
+
+## Re-analysis (2026-12-14)
+
+Every stock-DTB boot so far ends with the same two lines:
+
+```
+qnoc-alor ...: failed to register ICC provider: -517
+rpmh ...rsc: probe with driver rpmh failed with error -22
+```
+
+and then nothing. The `-22` is `rpmh_probe_tcs_config()` returning
+`-EINVAL`:
+
+1. first rpmh patch: looked for `qcom,tcs-config` on the `drv@2` node, but
+   the vendor tree keeps it one level deeper, in `drv@2/channel@0`;
+2. fixed: the driver now searches the `drv@N` node *and* its children for
+   both `qcom,tcs-offset` and `qcom,tcs-config`, and ignores vendor-only TCS
+   types (e.g. `FAST_PATH_TCS`).
+
+Consequence: the `-22` should disappear on the next stock-DTB boot. Until
+that is verified on hardware, every "hang" observed so far (including the
+handoff boots) is **not** yet attributable to the handoff code: a boot
+that keeps the `-22` leaves every ICC provider deferred and then dies in a
+driver that waits for interconnect/RPMh.
+
+Also relevant for the next attempts:
+
+- `fastboot boot` only replaces the kernel. The ramdisk comes from
+  `init_boot` (stock Android), so our own init/initramfs is never executed
+  and the `hr.panic` / `HR_INIT_REACHED` markers cannot appear. To run our
+  initramfs, `init_boot_a` has to be written (stock `init_boot_ksu.img` is
+  kept for rollback).
+- pstore keeps only one record set and the record is consumed/overwritten
+  across boots, so tests must be read out before the next boot.
+
+## Next test plan (when hardware is free again)
+
+1. `fastboot boot out/boot-stockdtb-rsc.img` (stock DTB, no handoff,
+   `hr.panic=1`, rpmh channel fix) - check that `-22` is gone and the log
+   moves past the ICC providers.
+2. If it advances: same image but `hr.handoff=1` (our built-in DTB) to
+   test the handoff path on a working baseline.
+3. Only then: write `init_boot_a` with our own initramfs to get a shell.
