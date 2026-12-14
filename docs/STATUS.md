@@ -115,3 +115,23 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
 3. Then write `init_boot_port.img` and boot `boot-handoff-usb.img` to get
    a `ttyGS0` console.
 4. Then GPU firmware + panel bring-up.
+
+## Moving to a newer -rc (e.g. 7.4-rc7)
+
+The repository applies on top of any 7.4 tree; only whole files are
+overlaid, so a rebase is mechanical:
+
+```sh
+git clone --depth 1 -b v7.4-rc7 \
+  https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git linux-7.4-rc7
+./scripts/build.sh linux-7.4-rc7 r1      # PRJC patch with fuzz allowed
+./scripts/verify.sh linux-7.4-rc7
+```
+
+and bump `CONFIG_LOCALVERSION` (the `rN` suffix) so the release name shows
+the new base (`7.4.0-rc7-halcyon_rain-aarch64-rN`).
+
+Deliberately still on **rc6** for the pending hardware boot test: the image
+under test and the release name are already verified on the phone, and
+switching base invalidates that comparison for no functional gain. Move to
+rc7 once the ICC/RPMh boot issue is closed on hardware.
