@@ -102,7 +102,10 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
 5. **Touch** - device tree and driver are in place but untested; the
    vendor IRQ flags differ (falling edge) and reset polarity must be
    confirmed on hardware.
-6. **Audio, camera, video, Wi-Fi/BT, charging UI** - not started; many
+6. **Video / camera** - `kaanapali.dtsi` in 7.4 has the video/camera clock
+   controllers but no `iris`/`camss` nodes yet, so these subsystems cannot
+   be described until the upstream SoC dtsi grows them.
+7. **Audio, Wi-Fi/BT, charging UI** - not started; many
    components need the LPASS/ADSP/SPSS remoteprocs and pmic-glink, which
    are built-in now but untested.
 
