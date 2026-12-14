@@ -22,6 +22,12 @@ if [ "$nrej" -ne 0 ]; then
 fi
 fi
 
+if [ -n "${PRJC_RC7:-}" ]; then
+	echo "== installing PRJC files merged onto this base (PRJC_RC7) =="
+	(cd "$HERE/patches/prjc-rc7-sched" && \
+		find . -type f ! -name README -exec install -D {} "$KERNEL/{}" \;)
+fi
+
 echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="
 if [ -n "${SKIP_SCHED_OVERLAY:-}" ]; then
 	# Newer -rc: the two PRJC-touched scheduler files come from the

@@ -163,8 +163,11 @@ disk. Until then rc6 stays the tested base.
 The upstream default scheduler is EEVDF (`kernel/sched/fair.c`); PRJC/PDS
 replaces the class. The PRJC patch does **not** rebase cleanly onto rc7:
 140 hunks in 36 files (all scheduler integration points) reject there,
-while rc6 only has 2. Those files are being three-way merged
-(rc6 vanilla / rc6+PRJC / rc7 vanilla) to get rc7+PDS.
+while rc6 only has 2. Those files are three-way merged per file (base = rc6 vanilla, ours = rc7
+vanilla, theirs = rc6+PRJC); `git merge-file` reports **0 conflicts** for all
+36 files on this cycle. The merged scheduler files are stored in
+`patches/prjc-rc7-sched/` so the rc7+PDS build is reproducible without
+re-running the merge.
 
 Rebuilding rc7 with PRJC needs the patch rebased (or a dedicated porting
 pass); shipping a half-applied scheduler is not acceptable.
