@@ -11,3 +11,5 @@ Module.symvers
 modules.order
 System.map
 out/
+__pycache__/
+*.pyc
