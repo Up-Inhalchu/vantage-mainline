@@ -297,17 +297,18 @@ static int boe_ili97680a_prepare(struct drm_panel *panel)
 static int boe_ili97680a_enable(struct drm_panel *panel)
 {
 	struct boe_ili97680a *boe = to_boe_ili97680a(panel);
-	struct mipi_dsi_multi_context dsi_ctx = { .dsi = boe->dsi };
 
-	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
+	/* The vendor init sequence already ends with display on (0x29). */
+	backlight_enable(boe->panel.backlight);
 
-	return dsi_ctx.accum_err;
+	return 0;
 }
 
 static int boe_ili97680a_disable(struct drm_panel *panel)
 {
 	struct boe_ili97680a *boe = to_boe_ili97680a(panel);
 
+	backlight_disable(boe->panel.backlight);
 	boe_ili97680a_off_sequence(boe);
 
 	return 0;
@@ -322,58 +323,74 @@ static int boe_ili97680a_unprepare(struct drm_panel *panel)
 	return 0;
 }
 
+static const struct drm_display_mode boe_ili97680a_modes[] = {
+	{ /* 60 Hz, preferred */
+		.clock = 232231,
+		.hdisplay = 1264, .hsync_start = 1264 + 31,
+		.hsync_end = 1264 + 31 + 16, .htotal = 1264 + 31 + 16 + 32,
+		.vdisplay = 2780, .vsync_start = 2780 + 58,
+		.vsync_end = 2780 + 58 + 2, .vtotal = 2780 + 58 + 2 + 42,
+		.type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
+	},
+	{ /* 120 Hz */
+		.clock = 464463,
+		.hdisplay = 1264, .hsync_start = 1264 + 31,
+		.hsync_end = 1264 + 31 + 16, .htotal = 1264 + 31 + 16 + 32,
+		.vdisplay = 2780, .vsync_start = 2780 + 58,
+		.vsync_end = 2780 + 58 + 2, .vtotal = 2780 + 58 + 2 + 42,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+	{ /* 90 Hz */
+		.clock = 348347,
+		.hdisplay = 1264, .hsync_start = 1264 + 31,
+		.hsync_end = 1264 + 31 + 16, .htotal = 1264 + 31 + 16 + 32,
+		.vdisplay = 2780, .vsync_start = 2780 + 58,
+		.vsync_end = 2780 + 58 + 2, .vtotal = 2780 + 58 + 2 + 42,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+	{ /* 30 Hz */
+		.clock = 116116,
+		.hdisplay = 1264, .hsync_start = 1264 + 31,
+		.hsync_end = 1264 + 31 + 16, .htotal = 1264 + 31 + 16 + 32,
+		.vdisplay = 2780, .vsync_start = 2780 + 58,
+		.vsync_end = 2780 + 58 + 2, .vtotal = 2780 + 58 + 2 + 42,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+	{ /* 24 Hz */
+		.clock = 92893,
+		.hdisplay = 1264, .hsync_start = 1264 + 31,
+		.hsync_end = 1264 + 31 + 16, .htotal = 1264 + 31 + 16 + 32,
+		.vdisplay = 2780, .vsync_start = 2780 + 58,
+		.vsync_end = 2780 + 58 + 2, .vtotal = 2780 + 58 + 2 + 42,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+};
+
 static int boe_ili97680a_get_modes(struct drm_panel *panel,
 				   struct drm_connector *connector)
 {
 	struct boe_ili97680a *boe = to_boe_ili97680a(panel);
-	struct mipi_dsi_device *dsi = boe->dsi;
-	struct drm_display_mode *mode = NULL;
-	struct device *dev = &dsi->dev;
-	struct drm_display_mode *m;
+	struct device *dev = &boe->dsi->dev;
 	unsigned int i;
 
-	static const struct {
-		unsigned int fps;
-		unsigned int clock;
-	} rates[] = {
-		{ 60,  232231 },
-		{ 120, 464463 },
-		{ 90,  348347 },
-		{ 30,  116116 },
-		{ 24,  92893 },
-	};
-
-	struct drm_display_mode *modes = NULL;
-
-	modes = devm_kcalloc(dev, ARRAY_SIZE(rates), sizeof(*modes), GFP_KERNEL);
-	if (!modes)
-		return -ENOMEM;
-
-	for (i = 0; i < ARRAY_SIZE(rates); i++) {
-		m = &modes[i];
-		m->clock = rates[i].clock;
-		m->hdisplay = 1264;
-		m->hsync_start = 1264 + 31;
-		m->hsync_end = 1264 + 31 + 16;
-		m->htotal = 1264 + 31 + 16 + 32;
-		m->vdisplay = 2780;
-		m->vsync_start = 2780 + 58;
-		m->vsync_end = 2780 + 58 + 2;
-		m->vtotal = 2780 + 58 + 2 + 42;
-		m->type = DRM_MODE_TYPE_DRIVER;
-		if (i == 0)
-			m->type |= DRM_MODE_TYPE_PREFERRED;
+	for (i = 0; i < ARRAY_SIZE(boe_ili97680a_modes); i++) {
+		const struct drm_display_mode *m = &boe_ili97680a_modes[i];
+		struct drm_display_mode *mode;
 
 		mode = drm_mode_duplicate(connector->dev, m);
-		if (!mode)
+		if (!mode) {
+			dev_err(dev, "failed to add mode %ux%u@%u\n",
+				m->hdisplay, m->vdisplay,
+				drm_mode_vrefresh(m));
 			return -ENOMEM;
+		}
 		drm_mode_probed_add(connector, mode);
 	}
 
 	connector->display_info.width_mm = 70;
 	connector->display_info.height_mm = 155;
 
-	return ARRAY_SIZE(rates);
+	return ARRAY_SIZE(boe_ili97680a_modes);
 }
 
 static const struct drm_panel_funcs boe_ili97680a_panel_funcs = {

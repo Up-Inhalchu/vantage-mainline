@@ -993,8 +993,10 @@ static struct device_node *rpmh_rsc_config_node(struct device_node *dn,
 		return dn;
 
 	for_each_child_of_node(dn, child) {
-		if (of_find_property(child, prop, NULL))
+		if (of_find_property(child, prop, NULL)) {
+			of_node_put(child);
 			return child;
+		}
 	}
 	return dn;
 }
