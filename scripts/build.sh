@@ -9,6 +9,9 @@ REV=${2:-}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$KERNEL"
 
+if [ -n "${SKIP_PRJC:-}" ]; then
+	echo "== SKIP_PRJC: building without the CachyOS PRJC patch =="
+else
 echo "== applying CachyOS PRJC 7.4 patch (reject allowed) =="
 git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy.patch" 2>/dev/null || \
 	patch -p1 --forward < "$HERE/patches/0001-prjc-cachy.patch" || true
@@ -16,6 +19,7 @@ nrej=$(find . -name '*.rej' | wc -l)
 if [ "$nrej" -ne 0 ]; then
 	echo "NOTE: $nrej reject(s) from the PRJC patch:"
 	find . -name '*.rej'
+fi
 fi
 
 echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="
