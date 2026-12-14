@@ -107,6 +107,28 @@ Add `hr.nohandoff=1` to the command line to skip the handoff and boot with
 the bootloader's vendor tree (used to compare stock-DTB vs built-in-DTB
 behaviour with the same kernel image).
 
+## Bring-up self-recovery image
+
+`configs/vantage_bringup_defconfig` builds a kernel for unattended testing:
+the command line is compiled in with `CONFIG_CMDLINE_FORCE=y` (the
+bootloader's command line is ignored), so the safety switches cannot be
+lost when an image is started with `fastboot boot`:
+
+```
+panic=10 panic_on_oops=1 hardlockup_panic=1 softlockup_panic=1
+hung_task_panic=1 hung_task_timeout_secs=15 panic_on_rcu_stall=1
+panic_after=20 irqchip.gicv3_pseudo_nmi=1
+```
+
+`CONFIG_ARM64_FDT_HANDOFF` is off in this config, so the bootloader's
+vendor DTB is used (stock-DTB baseline). `CONFIG_PANIC_ON_OOPS=y` and
+`CONFIG_PANIC_TIMEOUT=10` are also compiled in as defaults.
+
+```sh
+CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+  ./scripts/build.sh /path/to/linux-7.4-rc7 r0
+```
+
 ## USB console (`hr.usb`)
 
 With `hr.usb=1` on the command line the initramfs mounts configfs and binds

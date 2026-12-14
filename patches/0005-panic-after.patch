@@ -60,7 +60,7 @@
 +	pr_info("panic_after: will panic in %u seconds\n", panic_after_secs);
 +	return 0;
 +}
-+late_initcall(panic_after_init);
++early_initcall(panic_after_init);
 +
  int panic_timeout = CONFIG_PANIC_TIMEOUT;
  EXPORT_SYMBOL_GPL(panic_timeout);
