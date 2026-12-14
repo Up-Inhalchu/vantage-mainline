@@ -280,6 +280,9 @@ static int boe_ili97680a_prepare(struct drm_panel *panel)
 	struct boe_ili97680a *boe = to_boe_ili97680a(panel);
 	int ret;
 
+	if (boe->reset_gpio)
+		boe_ili97680a_reset(boe);
+
 	ret = mipi_dsi_dcs_exit_sleep_mode(boe->dsi);
 	if (ret < 0)
 		return ret;
@@ -457,14 +460,25 @@ static int boe_ili97680a_probe(struct mipi_dsi_device *dsi)
 	boe->dsi = dsi;
 	boe->panel.prepare_prev_first = true;
 
+	ret = drm_panel_of_backlight(&boe->panel);
+	if (ret)
+		return ret;
+
+	if (!boe->panel.backlight) {
+		struct backlight_device *bl = boe_ili97680a_create_backlight(dsi);
+
+		if (IS_ERR(bl))
+			return PTR_ERR(bl);
+		boe->panel.backlight = bl;
+	}
+
 	ret = devm_drm_panel_add(dev, &boe->panel);
 	if (ret)
 		return ret;
 
 	dsi->lanes = 4;
 	dsi->format = MIPI_DSI_FMT_RGB888;
-	dsi->mode_flags = MIPI_DSI_MODE_VIDEO_BURST | MIPI_DSI_MODE_LPM |
-			  MIPI_DSI_CLOCK_NON_CONTINUOUS;
+	dsi->mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS;
 
 	dsi->dsc = &boe->dsc;
 
