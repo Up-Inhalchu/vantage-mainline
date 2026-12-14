@@ -1,0 +1,94 @@
+# Project status
+
+Last updated: 2026-12-14 (offline work; hardware temporarily unavailable).
+
+## Where the kernel comes from
+
+Two lines share one tree layout:
+
+| Line | Script | Purpose |
+|---|---|---|
+| **7.4 + PDS** | `scripts/build.sh` | the deliverable: `7.4.0-rc6-halcyon_rain-aarch64-rN`, CachyOS PRJC/PDS |
+| linux-next | `scripts/build-next.sh` | hardware bring-up reference (official Molokai series) |
+
+The upstream work this project follows is documented in
+`docs/UPSTREAM_SERIES.md` (Venkat Yadlapati's `Molokai (SM8845)` +
+`Motorola Signature (vantage)` series, v5, in review).
+
+## Verified on hardware
+
+- `fastboot boot` accepts and boots our kernel image (bootloader OK).
+- With the **stock vendor DTB**, the kernel reaches driver probing and
+  prints:
+
+```
+qnoc-alor ... failed to register ICC provider: -517
+rpmh ...rsc: probe with driver rpmh failed with error -22
+```
+
+  Everything after that defers or stalls; no shell is reached.
+- The `-22` is now fixed in the tree (the vendor tree keeps
+  `qcom,tcs-config` in `drv@N/channel@0`); not yet re-tested on hardware.
+
+## Built and compiled (not yet booted)
+
+Kernel side:
+
+- ALOR/Molokai TLMM (`pinctrl-molokai`), GCC/GPUCC/DISPCC/TCSRCC
+  (Kaanapali drivers + Molokai deltas), RPMh RSC/clock/regulators,
+  SPMI arbiter, UFS + QMP PHY + ICE + OPP, SCMI CPUfreq over CPUCP
+  mailbox, interconnect (ALOR node table + Molokai provider), PMIC
+  children (PON/RTC/GPIO/temp alarm), SCM, PDC.
+- Adreno 829: catalog entry (chip id `0x44030a00`), `a829_nonctxt_regs`,
+  `kaanapali_protect`, GMU RSC bitmask, GPU + GMU device tree nodes and the
+  14-point GPU OPP table.
+- Display: BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes),
+  Kaanapali DSI1 controller/PHY, simple-framebuffer passthrough.
+- `ARM64_FDT_HANDOFF`: the Image embeds our DTB and boots it over the
+  vendor tree, keeping the bootloader memory map/reservations/initrd
+  (upstream `chosen/fdt-handoff` binding).
+- Device tree: `kaanapali-motorola-vantage.dts` on top of `kaanapali.dtsi`,
+  with Molokai overrides for TLMM, interconnects, GPU, GPUCC, panel.
+
+User space / tools:
+
+- initramfs with a small static init (shell, markers, `hr.panic`,
+  `hr.usb` USB ACM gadget).
+- boot/vendor_boot/init_boot v4 packers, super + EROFS extractors,
+  firmware fetcher, DTB-vs-driver checker.
+
+## Test images in `out/`
+
+| Image | Use |
+|---|---|
+| `boot-stockdtb-rsc.img` | stock DTB, rpmh channel fix, `hr.panic=1` |
+| `boot-handoff-rsc.img` | same kernel, boots the built-in DTB |
+| `boot-handoff-usb.img` | built-in DTB + `hr.usb=1` (ACM console) |
+| `init_boot_port.img` | our initramfs as `init_boot` payload |
+| `vendor_boot.img` | our DTB as vendor_boot (not needed with handoff) |
+
+Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
+`fw_vantage/` is the rollback image.
+
+## Known blockers
+
+1. **RPMh/ICC stall with the stock DTB** - fix landed, needs one boot to
+   confirm (`-22` must disappear from the log).
+2. **No interactive console yet** - needs `init_boot` written with our
+   ramdisk (`hr.usb=1`) or a UART.
+3. **Display pipeline** - panel driver exists; DPU/DSI glue untested.
+4. **GPU firmware** - `gen80900_*` must be extracted from the stock vendor
+   partition with `scripts/fetch_firmware.sh` and installed.
+5. **Audio, camera, video, Wi-Fi/BT, charging UI** - not started; many
+   components need the LPASS/ADSP/SPSS remoteprocs and pmic-glink, which
+   are built-in now but untested.
+
+## Next actions
+
+1. Hardware free: boot `boot-stockdtb-rsc.img`, read
+   `/sys/fs/pstore/console-ramoops-0`; confirm the log gets past the ICC
+   providers.
+2. Then `boot-handoff-rsc.img`: same expectation with the built-in tree.
+3. Then write `init_boot_port.img` and boot `boot-handoff-usb.img` to get
+   a `ttyGS0` console.
+4. Then GPU firmware + panel bring-up.

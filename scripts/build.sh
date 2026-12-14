@@ -9,7 +9,8 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$KERNEL"
 
 echo "== applying CachyOS PRJC 7.4 patch (reject allowed) =="
-git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy-7.4.patch" || true
+git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy.patch" 2>/dev/null || \
+	patch -p1 --forward < "$HERE/patches/0001-prjc-cachy.patch" || true
 find . -name '*.rej' -delete
 
 echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="

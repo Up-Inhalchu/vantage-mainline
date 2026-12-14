@@ -138,6 +138,8 @@ docs/UPSTREAM.md  what Linus/upstream already provides (and what it does not)
 docs/BOOT_TEST.md how to test the kernel without losing data
 docs/GPU.md       GPU stack decision
 docs/UPSTREAM_SERIES.md  the official Molokai/vantage patch series
+docs/STATUS.md   consolidated state, test images and next actions
+docs/BOOT_LOG.md what the first hardware boots showed
 ```
 
 ## Safety
