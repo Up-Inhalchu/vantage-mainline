@@ -1,6 +1,27 @@
 # Project status
 
-Last updated: 2026-12-14 (offline work; hardware temporarily unavailable).
+Last updated: 2026-12-15 (hardware bring-up; shell reached).
+
+## Current hardware state (2026-12-15)
+
+- 7.4-rc7 + PRJC/PDS boots through `fastboot boot` and reaches the
+  initramfs `vantage#` shell.
+- USB ACM console works on the host as `/dev/ttyACM0` (`1d6b:0104`);
+  the initramfs configures the gadget in peripheral mode.
+- The simple-framebuffer console is active on the phone screen
+  (`console=tty0`, `fbcon=map:0`).
+- UFS attaches all six LUNs (`sda`–`sdf`); the 466,155,500-block
+  `sde37` partition is the userdata-sized partition. Nothing is mounted
+  or written by the bring-up initramfs.
+- `pinctrl-molokai` now binds and registers the GPIO chip. The GPIO
+  IRQ domain is deliberately disabled for bring-up, so `gpio-keys` and
+  the Goodix touch controller still wait for their IRQ.
+- The SMMU is still bypassed with `initcall_blacklist=arm_smmu_init`.
+  Without that workaround, programming S2CR index 11 aborts; the vendor
+  `moto-kernel` tree contains the QSMMU v500/TBU implementation that
+  needs to be ported.
+- The 7.4 KernelSU v3.3.2 LKM builds, but mainline does not export all
+  symbols it needs; it is not loaded yet.
 
 ## Where the kernel comes from
 
@@ -15,20 +36,17 @@ The upstream work this project follows is documented in
 `docs/UPSTREAM_SERIES.md` (Venkat Yadlapati's `Molokai (SM8845)` +
 `Motorola Signature (vantage)` series, v5, in review).
 
-## Verified on hardware
+## Verified on hardware (2026-12-15)
 
-- `fastboot boot` accepts and boots our kernel image (bootloader OK).
-- With the **stock vendor DTB**, the kernel reaches driver probing and
-  prints:
-
-```
-qnoc-alor ... failed to register ICC provider: -517
-rpmh ...rsc: probe with driver rpmh failed with error -22
-```
-
-  Everything after that defers or stalls; no shell is reached.
-- The `-22` is now fixed in the tree (the vendor tree keeps
-  `qcom,tcs-config` in `drv@N/channel@0`); not yet re-tested on hardware.
+- `fastboot boot` accepts and boots the 7.4-rc7 image.
+- The kernel reaches the initramfs `vantage#` shell over USB ACM.
+- The `simpledrm` framebuffer console is visible on the phone screen.
+- All six UFS LUNs probe and all GPT partitions are visible in
+  `/proc/partitions`; the userdata-sized `sde37` is present but not
+  mounted or written.
+- `pinctrl-molokai` binds and registers the GPIO chip. The GPIO IRQ
+  domain is disabled for bring-up, so keys/touch still defer.
+- The SMMU is blacklisted; see the current-state section above.
 
 ## Reproducible clean build (verified 2026-12-14)
 
@@ -44,7 +62,7 @@ kernelrelease:    7.4.0-rc6-halcyon_rain-aarch64-r0
 `scripts/verify.sh` on that tree reports **176 enabled device-tree nodes with
 a compatible, 0 without a built-in driver**.
 
-## Built and compiled (not yet booted)
+## Built and compiled
 
 Kernel side:
 
@@ -92,32 +110,35 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
 
 ## Known blockers
 
-1. **RPMh/ICC stall with the stock DTB** - fix landed, needs one boot to
-   confirm (`-22` must disappear from the log).
-2. **No interactive console yet** - needs `init_boot` written with our
-   ramdisk (`hr.usb=1`) or a UART.
-3. **Display pipeline** - panel driver exists; DPU/DSI glue untested.
-4. **GPU firmware** - `gen80900_*` must be extracted from the stock vendor
-   partition with `scripts/fetch_firmware.sh` and installed.
-5. **Touch** - device tree and driver are in place but untested; the
-   vendor IRQ flags differ (falling edge) and reset polarity must be
-   confirmed on hardware.
-6. **Video / camera** - `kaanapali.dtsi` in 7.4 has the video/camera clock
-   controllers but no `iris`/`camss` nodes yet, so these subsystems cannot
-   be described until the upstream SoC dtsi grows them.
-7. **Audio, Wi-Fi/BT, charging UI** - not started; many
-   components need the LPASS/ADSP/SPSS remoteprocs and pmic-glink, which
-   are built-in now but untested.
+1. **SMMU / QSMMU v500 handoff** - the mainline `qcom,smmu-500` path
+   aborts on the S2CR write at index 11. The vendor `moto-kernel` tree has
+   the QSMMU v500/TBU implementation (halt/resume, stream-id ranges,
+   `qcom,handoff-smrs`) that still needs to be ported. Current bring-up
+   keeps `initcall_blacklist=arm_smmu_init`.
+2. **GPIO IRQ domain** - the GPIO chip is registered, but the IRQ domain
+   is skipped until the PDC wakeup-parent path is validated. `gpio-keys`
+   and the Goodix touch controller therefore fail with `-ENXIO`/`-EPROBE_DEFER`.
+3. **Touch** - SPI4 pin states are now molokai-correct (gpio48-51,
+   `qup1_se4`); the controller still needs the GPIO IRQ domain and the
+   reset/IRQ polarity check.
+4. **KernelSU LKM** - `kernelsu.ko` builds, but 64 symbols are not
+   exported by mainline; either export them or add a small loader path.
+5. **UFS MCQ** - the DT has no MCQ resources, so the driver falls back to
+   legacy mode. UFS and all partitions work; MCQ can be added later.
+6. **Display/GPU** - simple-framebuffer works; DRM/DPU/GPU need the SMMU
+   handoff and firmware.
+7. **Audio, Wi-Fi/BT, charging UI** - not started; many components need
+   the LPASS/ADSP/SPSS remoteprocs and pmic-glink.
 
 ## Next actions
 
-1. Hardware free: boot `boot-stockdtb-rsc.img`, read
-   `/sys/fs/pstore/console-ramoops-0`; confirm the log gets past the ICC
-   providers.
-2. Then `boot-handoff-rsc.img`: same expectation with the built-in tree.
-3. Then write `init_boot_port.img` and boot `boot-handoff-usb.img` to get
-   a `ttyGS0` console.
-4. Then GPU firmware + panel bring-up.
+1. Port the QSMMU v500/TBU handoff from `moto-kernel` and retest without
+   `initcall_blacklist=arm_smmu_init`.
+2. Restore the GPIO IRQ domain now that the SPI4 pin states are correct;
+   test `gpio-keys` and Goodix.
+3. Load the KernelSU v3.3.2 LKM (export patch + `finit_module` in init).
+4. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.
+5. Then GPU firmware + DRM/panel bring-up.
 
 ## Moving to a newer -rc (e.g. 7.4-rc7)
 

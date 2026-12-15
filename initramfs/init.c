@@ -13,12 +13,14 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mount.h>
 #include <sys/reboot.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/utsname.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -41,6 +43,49 @@ static void mount_pseudo(void)
 	mount("pstore", "/sys/fs/pstore", "pstore", 0, NULL);
 }
 
+static int kmsg_fd = -1;
+static char bound_udc[64];
+
+static void klog(const char *fmt, ...)
+{
+	char buf[512];
+	va_list ap;
+	int n;
+
+	if (kmsg_fd < 0)
+		return;
+	va_start(ap, fmt);
+	n = vsnprintf(buf, sizeof(buf), fmt, ap);
+	va_end(ap);
+	if (n > 0)
+		write(kmsg_fd, buf, n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1);
+}
+
+static int wait_udc_configured(const char *udc, int seconds)
+{
+	char path[128], buf[64];
+	int i;
+
+	snprintf(path, sizeof(path), "/sys/class/udc/%s/state", udc);
+	for (i = 0; i < seconds * 2; i++) {
+		int fd = open(path, O_RDONLY);
+		ssize_t n;
+
+		if (fd >= 0) {
+			n = read(fd, buf, sizeof(buf) - 1);
+			close(fd);
+			if (n > 0) {
+				buf[n] = '\0';
+				buf[strcspn(buf, "\r\n")] = '\0';
+				if (!strcmp(buf, "configured"))
+					return 0;
+			}
+		}
+		usleep(500000);
+	}
+	return -1;
+}
+
 static void setup_console(void)
 {
 	int fd = open("/dev/console", O_RDWR);
@@ -52,6 +97,42 @@ static void setup_console(void)
 	dup2(fd, 2);
 	if (fd > 2)
 		close(fd);
+}
+
+static void disarm_panic_after(void)
+{
+	int fd = open("/proc/sys/kernel/panic_after", O_WRONLY);
+
+	if (fd < 0)
+		return;
+	if (write(fd, "0\n", 2) == 2)
+		printf("init: panic_after disarmed\n");
+	close(fd);
+}
+
+static int use_usb_console(void)
+{
+	int fd = -1;
+	int i;
+
+	for (i = 0; i < 20; i++) {
+		fd = open("/dev/ttyGS0", O_RDWR);
+		if (fd >= 0)
+			break;
+		sleep(1);
+	}
+	if (fd < 0) {
+		printf("usb: /dev/ttyGS0 not available\n");
+		return -1;
+	}
+	dup2(fd, 0);
+	dup2(fd, 1);
+	dup2(fd, 2);
+	if (fd > 2)
+		close(fd);
+	printf("\n== ALOR/vantage USB console on ttyGS0 ==\n");
+	printf("type 'dmesg', 'ls /proc/device-tree', ... ('reboot' to leave)\n");
+	return 0;
 }
 
 static int parse(char *line, char **argv)
@@ -267,26 +348,32 @@ static int usb_acm_gadget(void)
 	char udc[64] = "";
 	DIR *d;
 	struct dirent *de;
+	int tries;
 
 	mkdir("/sys/kernel/config", 0755);
 	mount("configfs", "/sys/kernel/config", "configfs", 0, NULL);
 
-	d = opendir("/sys/class/udc");
-	if (!d) {
-		printf("usb: no UDC available\n");
-		return -ENODEV;
+	/* dwc3 probes through deferred probing; give it time to publish UDC. */
+	for (tries = 0; tries < 40 && !udc[0]; tries++) {
+		d = opendir("/sys/class/udc");
+		if (d) {
+			while ((de = readdir(d))) {
+				if (de->d_name[0] == '.')
+					continue;
+				snprintf(udc, sizeof(udc), "%s", de->d_name);
+				break;
+			}
+			closedir(d);
+		}
+		if (!udc[0])
+			sleep(1);
 	}
-	while ((de = readdir(d))) {
-		if (de->d_name[0] == '.')
-			continue;
-		snprintf(udc, sizeof(udc), "%s", de->d_name);
-		break;
-	}
-	closedir(d);
 	if (!udc[0]) {
 		printf("usb: no UDC controller\n");
+		klog("HR usb: no UDC controller after 40s\n");
 		return -ENODEV;
 	}
+	klog("HR usb: UDC %s\n", udc);
 
 	mkdir(gadget, 0755);
 	mkdir(config, 0755);
@@ -301,10 +388,13 @@ static int usb_acm_gadget(void)
 
 	if (write_file(gadget, "UDC", udc)) {
 		printf("usb: failed to bind UDC %s\n", udc);
+		klog("HR usb: failed to bind UDC %s\n", udc);
 		return -EIO;
 	}
+	snprintf(bound_udc, sizeof(bound_udc), "%s", udc);
 
 	printf("usb: ACM gadget bound to %s (ttyGS0 on the host)\n", udc);
+	klog("HR usb: gadget bound to %s\n", udc);
 	return 0;
 }
 
@@ -339,21 +429,62 @@ static void run_script(const char *path)
 	fclose(f);
 }
 
-int main(void)
+static int is_mainline_kernel(void)
+{
+	struct utsname u;
+
+	if (uname(&u))
+		return 0;
+	return strstr(u.release, "halcyon_rain") != NULL;
+}
+
+int main(int argc, char **argv)
 {
 	char line[1024];
 
+	/*
+	 * Dual-mode init_boot: on the stock Android kernel immediately chain
+	 * to the original KernelSU init, so the phone still boots normally.
+	 * On the mainline bring-up kernel run the diagnostic shell instead.
+	 */
+	if (!is_mainline_kernel()) {
+		execv("/init.ksu", argv);
+		execv("/init.real", argv);
+		printf("init: cannot chain to /init.ksu or /init.real\n");
+		for (;;)
+			pause();
+	}
+
 	mount_pseudo();
+	kmsg_fd = open("/dev/kmsg", O_WRONLY);
+	klog("HR init: mainline init start\n");
 	setup_console();
 
 	printf("\n== ALOR/vantage bring-up init ==\n");
 
+	if (cmdline_has("hr.usb")) {
+		int ok = usb_acm_gadget() == 0;
+
+		if (ok && wait_udc_configured(bound_udc, 20) != 0) {
+			klog("HR usb: UDC %s not configured\n", bound_udc);
+			ok = 0;
+		}
+		if (ok)
+			ok = use_usb_console() == 0;
+		if (ok) {
+			/* Shell is reachable: cancel the 60 s boot deadline. */
+			klog("HR usb: console ready, disarming panic_after\n");
+			disarm_panic_after();
+		} else {
+			klog("HR usb: console failed, panic_after stays armed\n");
+			printf("init: USB console failed, panic_after stays armed\n");
+		}
+	} else {
+		disarm_panic_after();
+		arm_hardware_watchdog();
+	}
+
 	run_script("/init.sh");
-
-	arm_hardware_watchdog();
-
-	if (cmdline_has("hr.usb"))
-		usb_acm_gadget();
 
 	if (cmdline_has("hr.panic")) {
 		int fd;

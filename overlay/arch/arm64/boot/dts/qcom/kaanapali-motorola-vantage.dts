@@ -789,6 +789,7 @@
 };
 
 &usb {
+	dr_mode = "peripheral";
 	status = "okay";
 };
 
@@ -817,7 +818,7 @@
 };
 
 &uart7 {
-	status = "okay";
+	status = "disabled";
 };
 
 &tlmm {
@@ -1108,4 +1109,18 @@
 		touchscreen-size-x = <1264>;
 		touchscreen-size-y = <2780>;
 	};
+};
+
+&qup_spi4_cs {
+	pins = "gpio51";
+	function = "qup1_se4";
+};
+
+&qup_spi4_data_clk {
+	pins = "gpio48", "gpio49", "gpio50";
+	function = "qup1_se4";
+};
+
+&apps_smmu {
+	qcom,handoff-smrs = <0x800 0x2>;
 };

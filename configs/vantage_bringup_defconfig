@@ -1192,7 +1192,7 @@ CONFIG_PHY_FSL_IMX8M_PCIE=y
 CONFIG_PHY_QCOM_EDP=m
 CONFIG_PHY_QCOM_PCIE2=m
 CONFIG_PHY_QCOM_QMP=y
-CONFIG_PHY_QCOM_QMP_COMBO=m
+CONFIG_PHY_QCOM_QMP_COMBO=y
 CONFIG_PHY_QCOM_QMP_PCIE_MULTIPHY=m
 CONFIG_PHY_QCOM_QUSB2=m
 CONFIG_PHY_QCOM_EUSB2_REPEATER=y
@@ -1324,7 +1324,7 @@ CONFIG_MEMTEST=y
 
 # Bring-up self-recovery image: ignore the bootloader command line so the
 # dead-man switch and panic-on-oops are guaranteed to be active.
-CONFIG_CMDLINE="console=ttyMSM0,115200n8 earlycon console=ttynull irqchip.gicv3_pseudo_nmi=1 panic=10 panic_on_oops=1 hardlockup_panic=1 softlockup_panic=1 hung_task_panic=1 hung_task_timeout_secs=15 nmi_watchdog=1 panic_on_rcu_stall=1 panic_after=20 pstore.compress=none printk.devkmsg=on firmware_class.path=/vendor/firmware_mnt/image initcall_blacklist=rpmh_driver_init"
+CONFIG_CMDLINE="console=ttynull console=tty0 fbcon=map:0 qcom_geni_serial.con_enabled=0 hr.usb=1 initcall_blacklist=arm_smmu_init panic=10 panic_after=60 pstore.compress=none pstore.kmsg_bytes=131072 printk.devkmsg=on firmware_class.path=/vendor/firmware_mnt/image"
 CONFIG_CMDLINE_FORCE=y
 CONFIG_PANIC_ON_OOPS=y
 CONFIG_PANIC_TIMEOUT=10
@@ -1332,3 +1332,4 @@ CONFIG_BOOTPARAM_SOFTLOCKUP_PANIC=1
 CONFIG_BOOTPARAM_HARDLOCKUP_PANIC=y
 CONFIG_BOOTPARAM_HUNG_TASK_PANIC=1
 CONFIG_DEFAULT_HUNG_TASK_TIMEOUT=15
+# CONFIG_PSTORE_COMPRESS is not set

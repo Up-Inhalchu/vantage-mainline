@@ -6,21 +6,25 @@ vendor software platform string is `canoe`).
 
 Goal: Linux **7.4-rc7** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
 
-> **STATUS: boots to driver probing on hardware; not yet to a shell.**
-> `fastboot boot` accepts the image and the kernel runs, but the log stops
-> after the RPMh/ICC probes. The root cause (a vendor device-tree binding
-> for the RPMh TCS configuration) is fixed in the tree and awaits one more
-> boot test. Read `docs/STATUS.md` first.
+> **STATUS: boots to an initramfs shell on hardware.**
+> 7.4-rc7 + PRJC/PDS reaches userspace via the stock vendor-DTB handoff,
+> brings up the USB ACM console (`/dev/ttyACM0`), the simple-framebuffer
+> console, and all UFS LUNs/partitions. The SMMU driver is temporarily
+> blacklisted; the QSMMU v500 TBU handoff is the remaining blocker for
+> GPU/display acceleration. Read `docs/STATUS.md` first.
 
 ## Progress
 
 On hardware:
 
 - [x] Bootloader accepts and boots the mainline image (`fastboot boot`)
-- [x] Kernel log recovered from ramoops; failure point identified
-- [x] Root cause fixed in the tree (vendor `drv@N/channel@0` TCS config)
-- [ ] Boot past the ICC/RPMh probes (needs one test)
-- [ ] Interactive console (`init_boot` with our initramfs + `hr.usb`)
+- [x] Kernel reaches the initramfs shell on hardware
+- [x] USB ACM console (`hr.usb=1`) and framebuffer console (`console=tty0`)
+- [x] UFS enumerates all six LUNs; Android partitions are visible
+- [x] Molokai TLMM pinctrl binds and registers the GPIO chip
+- [ ] SMMU handoff (QSMMU v500 / TBU); currently `initcall_blacklist=arm_smmu_init`
+- [ ] GPIO IRQ domain (keys/touch wait for it)
+- [ ] KernelSU v3.3.2 LKM load (mainline export patch pending)
 
 In the tree (built and clean-room verified, see below):
 
