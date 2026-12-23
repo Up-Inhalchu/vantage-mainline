@@ -5,36 +5,37 @@ Mainline Linux bring-up for the Motorola Signature `XT2603-1`
 vendor software platform string is `canoe`).
 
 Goal: Linux **7.4 final** + CachyOS **PRJC/PDS** scheduler, booting on this
-phone with **SukiSU Nova v3.0.0** built into the kernel.
+phone. Mainline currently runs **without KSU**; SukiSU Nova mainline
+integration is deferred until the bring-up is further along.
 
-> **STATUS: 7.4 final + PRJC/PDS + SukiSU Nova builds cleanly.**
-> Starting from a pristine `linux-7.4.tar.xz`, the repository builds
-> `7.4.0-halcyon_rain-aarch64-r1` with SukiSU Nova v3.0.0 built-in
-> (`CONFIG_KSU=y`, version 35000) and verifies 175 enabled DT nodes with a
-> built-in driver. On hardware, the 7.4-rc7 bring-up reached an initramfs
-> shell through the stock vendor-DTB handoff with USB ACM
-> (`/dev/ttyACM0`), the simple-framebuffer console and all six UFS LUNs.
-> The equivalent **7.4 final on-device test is still pending**; the phone
-> remains on stock Android 17 + SukiSU Nova. Read `docs/STATUS.md` first.
+> **STATUS: Linux 7.4 final boots on hardware to an initramfs shell.**
+> 7.4 final + PRJC/PDS reaches `vantage#` over USB ACM (`/dev/ttyACM0`)
+> with the framebuffer console and all six UFS LUNs visible. It boots via
+> a **zero-partition-write** test flow: `/hr_init` is embedded in the kernel
+> built-in initramfs and selected with `rdinit=/hr_init`; the stock
+> `init_boot_a` (Android 17 + SukiSU Nova) is never modified and is used
+> unchanged when the phone returns to Android. The SMMU is still bypassed
+> with `initcall_blacklist=arm_smmu_init`; GPIO IRQ/touch and display/GPU
+> bring-up remain. Read `docs/STATUS.md` first.
 
 ## Progress
 
-On hardware (last on-device run: 7.4-rc7):
+On hardware:
 
-- [x] Bootloader accepts and boots the mainline image (`fastboot boot`)
-- [x] Kernel reaches the initramfs shell on hardware
-- [x] USB ACM console (`hr.usb=1`) and framebuffer console (`console=tty0`)
-- [x] UFS enumerates all six LUNs; Android partitions are visible
-- [x] Molokai TLMM pinctrl binds and registers the GPIO chip
-- [ ] 7.4 final on-device boot test (offline build verified)
+- [x] Bootloader accepts and boots the 7.4 final image (`fastboot boot`, no writes)
+- [x] Kernel reaches the initramfs shell on hardware (`vantage#`)
+- [x] Zero-partition-write boot flow with stock `init_boot_a` untouched
+- [x] USB ACM console (`hr.usb=1`, `/dev/ttyACM0`) and framebuffer console (`console=tty0`)
+- [x] UFS enumerates all six LUNs; Android partitions are visible (nothing mounted/written)
+- [x] Molokai TLMM pinctrl binds and registers the GPIO chip (IRQ domain skipped for bring-up)
 - [ ] SMMU handoff validated (QSMMU v500 / TBU); currently `initcall_blacklist=arm_smmu_init`
 - [ ] GPIO IRQ domain (keys/touch wait for it)
-- [ ] SukiSU Nova v3.0.0 built-in root verified end-to-end on mainline
+- [ ] Audio, camera, video, Wi-Fi/BT, charging UI
+- [ ] SukiSU Nova mainline root (deferred; stock Android 17 daily driver uses SukiSU Nova)
 
-In the tree (built and clean-room verified on Linux 7.4 final):
+In the tree (clean-room built and hardware-tested for boot):
 
 - [x] Linux 7.4 final arm64 with CachyOS PRJC/PDS (`7.4.0-halcyon_rain-aarch64-r1`)
-- [x] SukiSU Nova v3.0.0 built-in (`drivers/kernelsu`, `CONFIG_KSU=y`, reports version 35000)
 - [x] Official Molokai/vantage upstream series backported
 - [x] TLMM, GCC, GPUCC, DISPCC, TCSRCC (Kaanapali drivers + Molokai deltas)
 - [x] RPMh RSC/clock/regulators, SPMI arbiter, PMIC children
@@ -45,9 +46,9 @@ In the tree (built and clean-room verified on Linux 7.4 final):
 - [x] BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes) + DSI1
 - [x] Goodix GT9916 touchscreen (SPI4, supplies, reset/IRQ)
 - [x] `ARM64_FDT_HANDOFF`: Image embeds the board DTB (upstream binding)
-- [x] SMMU pinned/handoff support in `overlay/` (still blacklisted on boot)
+- [x] SMMU pinned/handoff support in `overlay/` (still blacklisted at boot)
+- [x] Zero-write embedded diagnostic init (`ZEROWRITE=1`, `/hr_init` + `rdinit=/hr_init`)
 - [x] initramfs with shell, panic marker and USB ACM console
-- [ ] Audio, camera, video, Wi-Fi/BT, charging UI
 
 ## Kernel identity
 
@@ -76,7 +77,7 @@ The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 
 | Line | Script | Purpose |
 |---|---|---|
-| **7.4 final + PDS + SukiSU Nova** | `scripts/build.sh` | the deliverable kernel |
+| **7.4 final + PDS (no KSU)** | `scripts/build.sh` | the deliverable bring-up kernel |
 | linux-next | `scripts/build-next.sh` | reference for the official upstream path |
 
 ## Build
@@ -107,52 +108,58 @@ git clone https://github.com/Up-Inhalchu/vantage-mainline
 # get the 7.4 final source, e.g. from kernel.org or a local mirror
 tar -xJf linux-7.4.tar.xz
 
-# full deliverable config (vantage_defconfig)
+# normal deliverable config (vantage_defconfig): Image + DTBs
 ./scripts/build.sh /path/to/linux-7.4 r1
 
-# bring-up self-recovery config (forced panic cmdline, stock-DTB baseline)
-BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+# bring-up self-recovery config + zero-write hardware test boot image
+BRINGUP=1 ZEROWRITE=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
   ./scripts/build.sh /path/to/linux-7.4 r1
-
-./scripts/mkinitramfs.sh                            # out/initramfs.cpio.gz
-./scripts/mkimage.sh \
-  /path/to/linux-7.4/arch/arm64/boot/Image \
-  /path/to/linux-7.4/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
+# -> out/zero-write/boot-zerowrite-7.4.0-halcyon_rain-aarch64-r1.img
 ```
 
 `scripts/build.sh` applies the CachyOS PRJC/PDS patch, installs the merged
 scheduler files from `patches/prjc-merged-sched/`, overlays `overlay/`
 (backported drivers, board DTS, persistent built-in DTB handoff, SMMU
-pinned/handoff support, pinctrl bring-up workaround and SukiSU Nova
-v3.0.0 under `drivers/kernelsu/`), applies the Kaanapali DSI1 and panic
-patches, installs the defconfig (`CONFIG_ARM64_FDT_HANDOFF=y`,
-`CONFIG_KSU=y`) and builds `Image` + `dtbs`.
+pinned/handoff support, pinctrl bring-up workaround), applies the Kaanapali
+DSI1 and panic patches, installs the defconfig and builds `Image` + `dtbs`.
 
-SukiSU Nova is built into the non-GKI mainline kernel:
+### Zero-partition-write test boot (`ZEROWRITE=1`)
 
-- `drivers/kernelsu/` is SukiSU-Nova v3.0.0 `kernel/` plus its UAPI headers;
-  `drivers/Kconfig` and `drivers/Makefile` wire it in.
-- Required config: `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_SU=y`,
-  `CONFIG_KPROBES=y`, `CONFIG_EXT4_FS=y`, `CONFIG_KALLSYMS_ALL=y`,
-  `CONFIG_SECURITY_SELINUX=y` (with `CONFIG_SECURITY_NETWORK=y`) and
-  `CONFIG_FTRACE_SYSCALLS=y` (which selects `CONFIG_TRACING` and
-  `CONFIG_TRACEPOINTS`).
-- `drivers/kernelsu/Kbuild` pins `KSU_VERSION=35000` and
-  `v3.0.0-a900f6d8@release`, matching the SukiSU Nova `com.sukisu.nova`
-  manager and the stock Android 17 baseline.
-- `overlay/Kbuild` orders `drivers/built-in.a` after `security/built-in.a`
-  so the generated `security/selinux/flask.h` exists when `drivers/kernelsu`
-  compiles.
+With `ZEROWRITE=1`, `scripts/build.sh` compiles `initramfs/init.c` as a
+static `/hr_init`, embeds it (with `/init.sh`) in the kernel's **built-in
+initramfs**, and appends `rdinit=/hr_init` to the compiled-in command
+line. The resulting boot image is packed into `out/zero-write/`.
 
-For the stock Android 17 daily driver, SukiSU Nova remains in its bundled
-`init_boot` mode (`ksuinit` + `kernelsu.ko`) and is backed up as
-`fw_vantage/init_boot_working_20261223.img`. The obsolete standard KernelSU
-v3.3.2 LKM is not used or carried in the mainline tree.
+On the phone:
 
-The repository is self-contained: starting from the untouched
-`linux-7.4.tar.xz`, `./scripts/verify.sh` on the built bring-up tree reports
-**175 enabled DT nodes, 0 without a driver** and the kernel version
-`7.4.0-halcyon_rain-aarch64-r1`.
+```sh
+fastboot boot out/zero-write/boot-zerowrite-7.4.0-halcyon_rain-aarch64-r1.img
+```
+
+- Only the kernel is booted; **no partition is flashed or erased**.
+- The bootloader still supplies the active `init_boot_a` ramdisk, but the
+  kernel executes the built-in `/hr_init` instead of Android's `/init`;
+  `/init.real` / stock init are not run.
+- `/hr_init` mounts only pseudo filesystems (proc/sys/dev/tmpfs/pstore/
+  configfs), never mounts UFS/userdata, and exposes a shell on `/dev/ttyGS0`
+  (host `/dev/ttyACM0`).
+- If the phone's Android USB gadget/ADB module is not enumerating, reboot
+  to bootloader over Wi-Fi first:
+  `adb -s 192.168.10.234:5555 reboot bootloader`.
+- The stock Android 17 + SukiSU Nova baseline in `init_boot_a` stays the
+  rollback path; after a test, reset/power-cycle returns to Android.
+
+This is the method used to verify Linux 7.4 final on hardware. The normal
+(built-in initramfs empty) Image is still what `scripts/verify.sh` checks.
+
+### SukiSU Nova status
+
+The stock Android 17 daily driver uses **SukiSU Nova v3.0.0** in bundled
+`init_boot` mode (`fw_vantage/init_boot_working_20261223.img`). A SukiSU
+Nova v3.0.0 built-in integration (`CONFIG_KSU=y`) was tested on 7.4 final
+and caused an early boot failure before init; the same kernel without KSU
+boots normally. The mainline tree therefore contains **no KSU** for now.
+Standard KernelSU v3.3.2 LKM is obsolete and not carried.
 
 ## Verify
 
@@ -162,7 +169,11 @@ The repository is self-contained: starting from the untouched
 
 Checks the Image, the release name, the board DTB, DTB-vs-driver coverage
 and the key board options (`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, GPUCC,
-DRM + panel, pstore, PRJC/PDS and SukiSU Nova built-in).
+DRM + panel, pstore, PRJC/PDS).
+
+The repository is self-contained: starting from the untouched
+`linux-7.4.tar.xz`, a clean build succeeds and `scripts/verify.sh` reports
+**175 enabled DT nodes, 0 without a driver**.
 
 ### Moving to a newer base
 
@@ -182,14 +193,16 @@ so the same merged files apply unchanged to 7.4 final.
 
 ## Test on the phone
 
-Nothing is flashed by default:
+Nothing is flashed by default. The preferred flow is:
 
-```bash
-./scripts/next-test.sh out/boot-stockdtb-rsc.img [adb-serial]
+```sh
+adb reboot bootloader        # Wi-Fi adb is fine on this phone
+fastboot boot out/zero-write/boot-zerowrite-7.4.0-halcyon_rain-aarch64-r1.img
 ```
 
-Boots the image, waits for Android, pulls `/sys/fs/pstore` and prints the
-mainline log. `docs/BOOT_TEST.md` covers the images, the `init_boot`
+Then connect to `/dev/ttyACM0` for the `vantage#` shell and read
+`dmesg` / `/proc/partitions`; send `reboot` in the shell to return to
+Android. `docs/BOOT_TEST.md` covers the images, the older `init_boot`
 workflow and rollback; `fw_vantage/init_boot_ksu.img` and
 `fw_vantage/init_boot_working_20261223.img` are the rooted rollback
 baselines.
@@ -218,10 +231,10 @@ baselines.
 
 ```text
 patches/          CachyOS PRJC 7.4 patch + merged scheduler, DSI1, panic/pstore
-overlay/          files copied into the kernel tree (incl. drivers/kernelsu/)
+overlay/          files copied into the kernel tree (DTS, drivers, SMMU, pinctrl)
 configs/          vantage_defconfig, vantage_bringup_defconfig
 dts/              stock DTBs, upstream DTS reference, panel data
-initramfs/        init.c for the bring-up initramfs
+initramfs/        init.c + init.sh for the bring-up/zero-write initramfs
 vendor-drivers/   Motorola vendor driver sources (reference/fallback)
 scripts/          build, test and extraction tools
 docs/STATUS.md    consolidated state and next actions
@@ -235,10 +248,10 @@ docs/GPU.md       GPU stack (msm + Freedreno + Turnip)
 ## Safety
 
 - Kernel images never touch `userdata` / `metadata`.
-- Tests use `fastboot boot` (no write) by default.
-- The only partition written during bring-up is `init_boot`, and
-  `fw_vantage/init_boot_ksu.img` / `fw_vantage/init_boot_working_20261223.img`
-  restore known-good states.
+- Tests use `fastboot boot` (no write) by default; the zero-write
+  `ZEROWRITE=1` image never writes `init_boot` either.
+- `fw_vantage/init_boot_ksu.img` / `fw_vantage/init_boot_working_20261223.img`
+  restore the rooted stock `init_boot` states.
 - Before writing `init_boot` again, keep a verified offline/UFS-programmer
   recovery path: the 2026-12-15 incident corrupted other partitions, not
   `init_boot`; data was preserved by aligning the partition table offline.

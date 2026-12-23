@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build the vantage mainline bring-up kernel (Linux 7.4 final + PRJC/PDS +
-# SukiSU Nova v3.0.0 built-in).
+# Build the vantage mainline bring-up kernel (Linux 7.4 final + PRJC/PDS).
 #
 # Usage: ./scripts/build.sh /path/to/linux-7.4 [rN]
 #        BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+#            ./scripts/build.sh /path/to/linux-7.4 r1
+#        BRINGUP=1 ZEROWRITE=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
 #            ./scripts/build.sh /path/to/linux-7.4 r1
 #        SKIP_PRJC=1 ./scripts/build.sh /path/to/linux-7.4 r1
 set -euo pipefail
@@ -35,7 +36,7 @@ else
 	done
 fi
 
-echo "== overlaying vantage DTS/drivers and SukiSU Nova v3.0.0 =="
+echo "== overlaying vantage DTS, drivers and bring-up fixes =="
 cp -a "$HERE/overlay/." .
 
 echo "== applying kaanapali DSI1 patch =="
@@ -67,6 +68,24 @@ fi
 echo "== building =="
 make ARCH=arm64 LLVM=1 vantage_defconfig
 
+if [ -n "${ZEROWRITE:-}" ]; then
+	echo "== embedding zero-write diagnostic initramfs (/hr_init) =="
+	ZWDIR="$(pwd)/.zerowrite-initramfs"
+	rm -rf "$ZWDIR"
+	mkdir -p "$ZWDIR"
+	zig cc -target aarch64-linux-musl -static -O2 \
+		-o "$ZWDIR/hr_init" "$HERE/initramfs/init.c"
+	cp "$HERE/initramfs/init.sh" "$ZWDIR/init.sh"
+	chmod 0755 "$ZWDIR/hr_init"
+	./scripts/config --file .config --set-str INITRAMFS_SOURCE "$ZWDIR"
+	cmdline=$(sed -n 's/^CONFIG_CMDLINE="\(.*\)"$/\1/p' .config | head -n1)
+	case " $cmdline " in
+	*" rdinit="*) ;;
+	*) ./scripts/config --file .config --set-str CMDLINE "$cmdline rdinit=/hr_init" ;;
+	esac
+	make ARCH=arm64 LLVM=1 olddefconfig
+fi
+
 for dtb in alor-vantage kaanapali-motorola-vantage; do
 	grep -q "$dtb.dtb" arch/arm64/boot/dts/qcom/Makefile || \
 		printf 'dtb-$(CONFIG_ARCH_QCOM) += %s.dtb\n' "$dtb" \
@@ -74,6 +93,21 @@ for dtb in alor-vantage kaanapali-motorola-vantage; do
 done
 
 make ARCH=arm64 LLVM=1 -j"$(nproc)" Image dtbs
+
+if [ -n "${ZEROWRITE:-}" ]; then
+	ZWOUT="$HERE/out/zero-write"
+	mkdir -p "$ZWOUT"
+	ramdisk="$ZWOUT/zero-write-initramfs.cpio.gz"
+	(cd "$ZWDIR" && find . -print0 | cpio --null -o -H newc 2>/dev/null | gzip -9) > "$ramdisk"
+	release=$(make -s ARCH=arm64 LLVM=1 kernelrelease | tail -n1)
+	bootimg="$ZWOUT/boot-zerowrite-$release.img"
+	python3 "$HERE/scripts/bootimg.py" pack-boot \
+		--kernel arch/arm64/boot/Image \
+		--ramdisk "$ramdisk" \
+		--cmdline "console=tty0 rdinit=/hr_init" \
+		-o "$bootimg"
+	echo "== zero-write boot image: $bootimg =="
+fi
 
 echo "== done: $KERNEL/arch/arm64/boot/Image =="
 echo "== dtb:  $KERNEL/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb =="

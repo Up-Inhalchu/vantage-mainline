@@ -15,13 +15,7 @@ echo "== compiling init (zig cc, aarch64-linux-musl, static) =="
 zig cc -target aarch64-linux-musl -static -O2 \
 	-o "$ROOT/init" "$HERE/initramfs/init.c"
 
-cat > "$ROOT/init.sh" <<'EOF'
-echo "-- ALOR/vantage bring-up --"
-cat /proc/version
-cat /proc/partitions
-ls /dev
-ls /sys/fs/pstore 2>/dev/null && cat /sys/fs/pstore/console-ramoops-0 2>/dev/null
-EOF
+cp "$HERE/initramfs/init.sh" "$ROOT/init.sh"
 
 FW=${FIRMWARE_DIR:-$HERE/../fw_vantage/firmware}
 if compgen -G "$FW/gen80900_*" >/dev/null; then

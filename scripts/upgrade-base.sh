@@ -4,8 +4,8 @@
 # Usage: ./scripts/upgrade-base.sh v7.4 [revision]
 #
 # Clones the tag from git.kernel.org (or extracts a local archive), applies the
-# PRJC/PDS patch and merged scheduler files, overlays this repository's board,
-# driver and SukiSU Nova files, builds and verifies.
+# PRJC/PDS patch and merged scheduler files, overlays this repository's board
+# and driver files, builds and verifies.
 set -euo pipefail
 
 SRC=${1:?usage: $0 <git tag | local .zip/.tar.gz/.tar.xz> [rN]}

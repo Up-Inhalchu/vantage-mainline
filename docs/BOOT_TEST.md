@@ -24,15 +24,37 @@ STOCK_VENDOR_BOOT=/path/to/fw_vantage/vendor_boot.img \
 
 Outputs in `out/`: `boot.img`, `vendor_boot.img`, `initramfs.cpio.gz`.
 
-## Option A - zero-flash test (preferred)
+## Option 0 - zero-write mainline test with built-in `/hr_init` (preferred)
+
+Build the bring-up config with `ZEROWRITE=1` to embed `/hr_init` in the
+kernel built-in initramfs and append `rdinit=/hr_init`:
+
+```sh
+BRINGUP=1 ZEROWRITE=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+  ./scripts/build.sh /path/to/linux-7.4 r1
+```
+
+Then boot only the kernel:
+
+```sh
+adb -s 192.168.10.234:5555 reboot bootloader   # Wi-Fi adb works if Android USB is down
+fastboot boot out/zero-write/boot-zerowrite-7.4.0-halcyon_rain-aarch64-r1.img
+```
+
+No partition is written; stock `init_boot_a` is untouched. The kernel runs
+the embedded `/hr_init` instead of Android's `/init`, brings up USB ACM
+(`/dev/ttyACM0` on the host) and gives `vantage#`. Send `reboot` in the shell
+to return to Android. This is how 7.4 final was verified on hardware.
+
+## Option A - `fastboot boot` with init_boot ramdisk
 
 ```sh
 fastboot boot out/boot.img
 ```
 
 Nothing is written to the device. If it fails, reboot and the stock kernel
-is back. Note: `fastboot boot` uses the vendor_boot DTB that is currently
-installed, so this only fully tests our DTB after Option B has been done once.
+is back. The bootloader uses the DTB from active `vendor_boot` unless
+`CONFIG_ARM64_FDT_HANDOFF=y` hands off the embedded board DTB.
 
 ## Option B - flash boot + vendor_boot (still no data loss)
 
@@ -47,7 +69,7 @@ fastboot reboot
 ```sh
 fastboot flash boot_a        fw_vantage/boot.img
 fastboot flash vendor_boot_a fw_vantage/vendor_boot.img
-fastboot flash init_boot_a   fw_vantage/init_boot_ksu.img
+fastboot flash init_boot_a   fw_vantage/init_boot_working_20261223.img
 fastboot reboot
 ```
 
@@ -127,12 +149,14 @@ firmware_class.path=/vendor/firmware_mnt/image
 `CONFIG_ARM64_FDT_HANDOFF_DTB="kaanapali-motorola-vantage.dtb"` is enabled,
 so the embedded board DTB is handed off when the bootloader's root
 compatible matches. `CONFIG_PANIC_ON_OOPS=y`, `CONFIG_PANIC_TIMEOUT=10` and
-the soft/hard lockup and hung-task panic defaults are compiled in; SukiSU
-Nova v3.0.0 is built in (`CONFIG_KSU=y`).
+the soft/hard lockup and hung-task panic defaults are compiled in. Mainline
+currently builds **without KSU** (SukiSU Nova mainline is deferred; the
+stock Android 17 daily driver still uses it).
 
 ```sh
 BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
-  ./scripts/build.sh /path/to/linux-7.4 r0
+  ./scripts/build.sh /path/to/linux-7.4 r1
+# or add ZEROWRITE=1 to also embed /hr_init for a zero-write USB shell
 ```
 
 `BRINGUP=1` also applies `patches/0006-pstore-ram-early-init.patch`, which
@@ -148,32 +172,32 @@ a USB ACM gadget to the first UDC, which shows up as `ttyGS0` on the host
 dwc3 and the QMP/eUSB2 PHYs. This is the replacement for a UART when
 bringing the board up.
 
-Note: the ramdisk actually used by `fastboot boot` is the one in
-`init_boot`, so this only works once our initramfs is in `init_boot_a`
-(stock `init_boot_ksu.img` kept for rollback).
+With `ZEROWRITE=1`, `/hr_init` is inside the kernel built-in initramfs and
+selected by `rdinit=/hr_init`, so USB ACM works without touching
+`init_boot_a`. Without `ZEROWRITE=1`, `fastboot boot` uses the ramdisk from
+active `init_boot` and an initramfs must be written there to get a shell.
 
-## Running our own initramfs (needed for a shell)
+## Running our own initramfs without writing `init_boot`
 
-`fastboot boot` only replaces the kernel; the ramdisk comes from
-`init_boot` (stock Android). To run our initramfs, write it to the inactive
-or active `init_boot` slot and keep the stock image for rollback:
+Use the `ZEROWRITE=1` built-in `/hr_init` flow above. It needs no `init_boot`
+write and is the recommended way to get a shell.
+
+For reference, the old fallback writes our ramdisk to `init_boot_a`:
 
 ```sh
-# our ramdisk (no kernel inside)
 python3 scripts/bootimg.py pack-boot --ramdisk out/initramfs.cpio.gz \
 	-o out/init_boot_port.img
-
 fastboot flash init_boot_a out/init_boot_port.img
-fastboot boot out/boot-stockdtb-rsc.img      # or a handoff image
+fastboot boot out/boot-stockdtb-rsc.img
 
-# rollback (stock rooted init_boot)
+# rollback (stock Android 17 + SukiSU Nova baseline)
 fastboot flash init_boot_a /path/to/fw_vantage/init_boot_working_20261223.img
 ```
 
 `init_boot` holds no user data; `init_boot_working_20261223.img` is the
-stock Android 17 + SukiSU Nova v3.0.0 baseline the phone boots today
-(`init_boot_ksu.img` is an older rooted rollback). Do not write `init_boot`
-without confirming the offline recovery path first; prefer `fastboot boot`.
+stock Android 17 + SukiSU Nova v3.0.0 baseline (`init_boot_ksu.img` is an
+older rooted rollback). Do not write `init_boot` without confirming the
+offline recovery path first; prefer the zero-write flow.
 
 ## Recovery
 

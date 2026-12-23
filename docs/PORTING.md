@@ -34,9 +34,11 @@ overrides what Molokai changes.
   kernel keep the bootloader memory map/reservations/initrd and boot the
   built-in tree instead, so `fastboot boot` tests the real device tree
   without writing partitions.
-- The ramdisk actually used comes from `init_boot`; the one inside
-  `boot.img` is ignored. Our initramfs therefore has to be written to
-  `init_boot_a` to get a shell (rollback image kept).
+- The bootloader still supplies the ramdisk from the active `init_boot`
+  (the boot.img ramdisk is ignored), but the kernel can run a diagnostic
+  init without modifying `init_boot` at all: embed `/hr_init` in the kernel
+  built-in initramfs and boot with `rdinit=/hr_init` (`ZEROWRITE=1`).
+  Stock `init_boot_a` stays untouched.
 
 ## Subsystems
 
