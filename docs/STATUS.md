@@ -65,7 +65,7 @@ Observed on 2026-12-24:
   about 14 s after boot and `/dev/ttyACM0` appeared.
 - Shell `vantage#` responded; `cat /proc/version` showed
   `7.4.0-halcyon_rain-aarch64-r1`; `/proc/cmdline` included
-  `initcall_blacklist=arm_smmu_init` and `rdinit=/hr_init`.
+  `rdinit=/hr_init` (SMMU no longer blacklisted).
 - `/proc/partitions` showed all six UFS LUNs (`sda`–`sdf`), including the
   466,155,500-block userdata-sized `sde37`; nothing mounted or written.
 - dmesg confirmed `Run /hr_init as init process`, `MSM-GPIO: after
