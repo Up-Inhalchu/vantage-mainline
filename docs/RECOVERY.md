@@ -7,7 +7,7 @@ normal test loop.
 ## 1. Black screen / hung kernel
 
 Long-press **Power for 10-15 seconds** (PMIC hard reset). The phone reboots
-into the stock boot image (Android + KernelSU). Nothing was written.
+into the stock boot image (Android + SukiSU Nova). Nothing was written.
 
 If it lands in fastboot instead, run:
 

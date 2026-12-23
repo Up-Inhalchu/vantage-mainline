@@ -1,9 +1,0 @@
-PRJC/PDS scheduler files merged onto Linux 7.4-rc7.
-
-The CachyOS PRJC 7.4 patch applies to rc7 with 140 rejected hunks in 36
-scheduler files. Each of those files here is the result of
-
-    git merge-file -p <rc7 vanilla> <rc6 vanilla> <rc6 + PRJC>
-
-which produced zero conflicts. `build.sh` installs these over the tree when
-PRJC_RC7=1 is set (after the PRJC patch was applied with rejects allowed).

@@ -1,6 +1,6 @@
 # Device information to collect
 
-Read-only commands for the stock Android install (KernelSU rooted).
+Read-only commands for the stock Android install (SukiSU Nova rooted).
 Nothing here writes to a partition.
 
 ## One-shot dump (recommended)

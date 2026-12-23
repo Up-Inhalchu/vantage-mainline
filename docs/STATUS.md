@@ -1,53 +1,83 @@
 # Project status
 
-Last updated: 2026-12-23 (stock Android 17 + SukiSU Nova; mainline 7.4 final upgrade in progress).
+Last updated: 2026-12-23 (Linux 7.4 final + PRJC/PDS + SukiSU Nova v3.0.0 built-in).
 
-## Current hardware state (2026-12-23)
+## Current state
 
-- Daily driver: stock Android 17 (`A171SWVH.21-16-16-2`) + SukiSU Nova
-  v3.0.0, data intact. The current `init_boot` is backed up as
-  `fw_vantage/init_boot_working_20261223.img`.
-- Mainline target moved from 7.4-rc7 to Linux **v7.4 final**; 7.4-rc7 +
-  PRJC/PDS had reached the initramfs `vantage#` shell.
-- USB ACM console works on the host as `/dev/ttyACM0` (`1d6b:0104`);
-  the initramfs configures the gadget in peripheral mode.
+- Daily phone: stock Android 17 (`A171SWVH.21-16-16-2`) + **SukiSU Nova
+  v3.0.0** (`com.sukisu.nova`, bundled `init_boot` + `kernelsu.ko`), userdata
+  intact. The current working `init_boot` is backed up as
+  `fw_vantage/init_boot_working_20261223.img` (`sha256 a26e948e…`).
+- Mainline target is **Linux v7.4 final** (`tag v7.4`, commit
+  `87b69755cfd30f028f8f8822a7f1ea88036f7d88`, official tarball
+  `linux-7.4.tar.xz`). 7.4-rc7 + PRJC/PDS reached the initramfs `vantage#`
+  shell on hardware; the 7.4 final build is offline-verified but not yet
+  booted on the phone.
+- Clean-room build from pristine `linux-7.4.tar.xz` with the bring-up config
+  succeeds: `Image` + `dtbs`, `7.4.0-halcyon_rain-aarch64-r1`, 175 enabled
+  DT nodes with 0 missing drivers.
+- USB ACM console works on the host as `/dev/ttyACM0` (`1d6b:0104`); the
+  initramfs configures the gadget in peripheral mode.
 - The simple-framebuffer console is active on the phone screen
   (`console=tty0`, `fbcon=map:0`).
-- UFS attaches all six LUNs (`sda`–`sdf`); the 466,155,500-block
-  `sde37` partition is the userdata-sized partition. Nothing is mounted
-  or written by the bring-up initramfs.
-- `pinctrl-molokai` now binds and registers the GPIO chip. The GPIO
-  IRQ domain is deliberately disabled for bring-up, so `gpio-keys` and
-  the Goodix touch controller still wait for their IRQ.
-- The SMMU is still bypassed with `initcall_blacklist=arm_smmu_init`.
+- UFS attaches all six LUNs (`sda`–`sdf`); the 466,155,500-block `sde37`
+  partition is the userdata-sized partition. Nothing is mounted or written
+  by the bring-up initramfs.
+- `pinctrl-molokai` binds and registers the GPIO chip. The committed
+  bring-up workaround deliberately skips the GPIO IRQ domain. The later
+  minimal-IRQ test (`np = NULL`, skip PDC wakeup-parent) registered
+  `gpio-keys` and UFS but rebooted after ~16.5 s; cause not isolated, so the
+  deliverable keeps the no-IRQ baseline.
+- SMMU pinned/handoff support (`qcom,handoff-smrs`, pinned SMR/S2CR and
+  context-bank reservation) is in `overlay/drivers/iommu/arm/arm-smmu/`, but
+  the SMMU is still bypassed at boot with `initcall_blacklist=arm_smmu_init`.
   Without that workaround, programming S2CR index 11 aborts; the vendor
-  `moto-kernel` tree contains the QSMMU v500/TBU implementation that
+  `moto-kernel` tree contains the QSMMU v500/TBU implementation that still
   needs to be ported.
-- Root policy is **SukiSU Nova v3.0.0** (`com.sukisu.nova`, bundled
-  mode). Mainline 7.4 integration is pending. The standard KernelSU
-  v3.3.2 LKM path is dropped because it fails to boot the phone.
 - The 2026-12-15 black-screen incident was traced to other corrupted
   partitions, not `init_boot`; the phone was recovered by offline
   partition-table-aligned flashing and userdata stayed intact. Keep the
   offline UFS/partition-table recovery path ready before any further
-  `init_boot` writes.
+  `init_boot` writes or mainline boot tests.
+
+## SukiSU Nova v3.0.0 on mainline 7.4
+
+- Source: SukiSU-Nova v3.0.0 `kernel/` + `uapi/` headers, placed under
+  `overlay/drivers/kernelsu/`; wired through `overlay/drivers/Kconfig` and
+  `overlay/drivers/Makefile`.
+- Mode: built-in (`CONFIG_KSU=y`), as recommended for non-GKI/old kernels.
+  `CONFIG_KSU_MANUAL_SU=y` is the Kconfig default.
+- Required config: `CONFIG_KPROBES=y`, `CONFIG_EXT4_FS=y`,
+  `CONFIG_KALLSYMS_ALL=y`, `CONFIG_SECURITY_SELINUX=y` (plus
+  `CONFIG_SECURITY_NETWORK=y`), and `CONFIG_FTRACE_SYSCALLS=y` (selects
+  `CONFIG_TRACING`/`CONFIG_TRACEPOINTS` needed for the `sys_enter`
+  tracepoint hook).
+- Version is pinned in `overlay/drivers/kernelsu/Kbuild` to
+  `KSU_VERSION=35000`, `KSU_VERSION_FULL=v3.0.0-a900f6d8@release`, package
+  `com.sukisu.nova`, matching the stock Android 17 SukiSU Nova baseline.
+- `overlay/Kbuild` adds `$(obj)/drivers/built-in.a: $(obj)/security/built-in.a`
+  so `security/selinux/flask.h` is generated before `drivers/kernelsu`
+  compiles its SELinux integration.
+- Stock daily driver continues to use SukiSU Nova in bundled `init_boot`
+  mode. Standard KernelSU v3.3.2 LKM work is dropped (it fails to boot the
+  phone and is not present in the 7.4 final tree).
 
 ## Where the kernel comes from
 
-Two lines share one tree layout:
+Two lines share the kernel tree layout:
 
 | Line | Script | Purpose |
 |---|---|---|
-| **7.4 + PDS** | `scripts/build.sh` | the deliverable: `7.4.0-rc7-halcyon_rain-aarch64-rN`, CachyOS PRJC/PDS |
+| **7.4 final + PDS + SukiSU Nova** | `scripts/build.sh` | deliverable: `7.4.0-halcyon_rain-aarch64-rN` |
 | linux-next | `scripts/build-next.sh` | hardware bring-up reference (official Molokai series) |
 
 The upstream work this project follows is documented in
 `docs/UPSTREAM_SERIES.md` (Venkat Yadlapati's `Molokai (SM8845)` +
 `Motorola Signature (vantage)` series, v5, in review).
 
-## Verified on hardware (2026-12-15)
+## Verified on hardware (last on-device run: 2026-12-15, 7.4-rc7)
 
-- `fastboot boot` accepts and boots the 7.4-rc7 image.
+- `fastboot boot` accepts and boots the mainline Image.
 - The kernel reaches the initramfs `vantage#` shell over USB ACM.
 - The `simpledrm` framebuffer console is visible on the phone screen.
 - All six UFS LUNs probe and all GPT partitions are visible in
@@ -57,24 +87,36 @@ The upstream work this project follows is documented in
   domain is disabled for bring-up, so keys/touch still defer.
 - The SMMU is blacklisted; see the current-state section above.
 
-## Reproducible clean build (verified 2026-12-14)
+## Reproducible clean build (2026-12-23, Linux 7.4 final)
 
-Starting from the untouched `cachyos-7.4-rc6-2.tar.gz` extract and only the
-repository (`scripts/build.sh`), a full build succeeds:
+Starting from the pristine `linux-7.4.tar.xz` extract, the bring-up config
+and the repository alone:
+
+```sh
+BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+  ./scripts/build.sh /path/to/linux-7.4 r1
+```
+
+produces:
 
 ```
 Image:            arch/arm64/boot/Image
 DTB:              arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
-kernelrelease:    7.4.0-rc6-halcyon_rain-aarch64-r0
+kernelrelease:    7.4.0-halcyon_rain-aarch64-r1
+SukiSU Nova:      35000 [v3.0.0-a900f6d8@release], package com.sukisu.nova
 ```
 
-`scripts/verify.sh` on that tree reports **176 enabled device-tree nodes with
-a compatible, 0 without a built-in driver**.
+`scripts/verify.sh` reports **175 enabled device-tree nodes with a
+compatible driver, 0 without a built-in driver** and checks PRJC/PDS,
+SukiSU Nova, SELinux, tracepoints and handoff options.
 
 ## Built and compiled
 
 Kernel side:
 
+- Linux 7.4 final + CachyOS PRJC/PDS (`CONFIG_SCHED_PDS=y`; merged scheduler
+  files in `patches/prjc-merged-sched/`, which apply unchanged to final).
+- SukiSU Nova v3.0.0 built-in driver (`drivers/kernelsu`, version 35000).
 - ALOR/Molokai TLMM (`pinctrl-molokai`), GCC/GPUCC/DISPCC/TCSRCC
   (Kaanapali drivers + Molokai deltas), RPMh RSC/clock/regulators,
   SPMI arbiter, UFS + QMP PHY + ICE + OPP, SCMI CPUfreq over CPUCP
@@ -87,11 +129,14 @@ Kernel side:
   Kaanapali DSI1 controller/PHY, simple-framebuffer passthrough.
 - Touch: Goodix Berlin GT9916 on SPI4 (`goodix_berlin_spi`), reset on
   TLMM 161, IRQ on TLMM 55, supplies L4B/L14B added to the PM8550
-  regulator container.
-- `ARM64_FDT_HANDOFF`: the Image embeds the board DTB (name selected with
-  `CONFIG_ARM64_FDT_HANDOFF_DTB`) and boots it over the vendor tree,
-  keeping the bootloader memory map/reservations/initrd (upstream
-  `chosen/fdt-handoff` binding).
+  regulator container. `&spi4` is enabled in the final board DTS (the
+  `.r7` tree had it temporarily disabled for a no-touch experiment).
+- `ARM64_FDT_HANDOFF`: the Image embeds the board DTB (`.rodata.dtb`,
+  `__handoff_dtb_start/end`) and boots it over the vendor tree when the
+  compatible matches, keeping the bootloader memory map/reservations/initrd
+  (upstream `chosen/fdt-handoff` binding).
+- SMMU: pinned SMR/S2CR and `qcom,handoff-smrs` context-bank handoff in
+  `arm-smmu.c`, with noisy diagnostics stripped; still blacklisted at boot.
 - Charging/USB-C: `pmic-glink` + `typec` built in, device tree connector
   and `qcom,kaanapali-pmic-glink` node present (needs SoCCP firmware).
 - Device tree: `kaanapali-motorola-vantage.dts` on top of `kaanapali.dtsi`,
@@ -103,6 +148,8 @@ User space / tools:
   `hr.usb` USB ACM gadget).
 - boot/vendor_boot/init_boot v4 packers, super + EROFS extractors,
   firmware fetcher, DTB-vs-driver checker.
+- `scripts/build.sh` and `scripts/upgrade-base.sh` handle 7.4 final,
+  PRJC/PDS merged files, overlay and SukiSU Nova built-in automatically.
 
 ## Test images in `out/`
 
@@ -114,26 +161,25 @@ User space / tools:
 | `init_boot_port.img` | our initramfs as `init_boot` payload |
 | `vendor_boot.img` | our DTB as vendor_boot (not needed with handoff) |
 
-Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
-`fw_vantage/` is the rollback image.
+Read `docs/BOOT_TEST.md` before using them; `fw_vantage/init_boot_ksu.img`
+and `fw_vantage/init_boot_working_20261223.img` are the rollback baselines.
 
 ## Known blockers
 
-1. **SMMU / QSMMU v500 handoff** - the mainline `qcom,smmu-500` path
-   aborts on the S2CR write at index 11. The vendor `moto-kernel` tree has
-   the QSMMU v500/TBU implementation (halt/resume, stream-id ranges,
-   `qcom,handoff-smrs`) that still needs to be ported. Current bring-up
-   keeps `initcall_blacklist=arm_smmu_init`.
-2. **GPIO IRQ domain** - the GPIO chip is registered, but the IRQ domain
-   is skipped until the PDC wakeup-parent path is validated. `gpio-keys`
-   and the Goodix touch controller therefore fail with `-ENXIO`/`-EPROBE_DEFER`.
-3. **Touch** - SPI4 pin states are now molokai-correct (gpio48-51,
-   `qup1_se4`); the controller still needs the GPIO IRQ domain and the
-   reset/IRQ polarity check.
-4. **SukiSU Nova on mainline 7.4** - the stock Android 17 daily baseline
-   uses SukiSU Nova v3.0.0 (bundled init_boot + kernelsu.ko); build and
-   integrate the matching SukiSU Nova module/ksuinit for mainline 7.4.
-   Standard KernelSU v3.3.2 LKM is dropped (it fails to boot the phone).
+1. **7.4 final on-device boot validation** - the 7.4 final + PRJC/PDS +
+   SukiSU Nova image builds and passes offline verification, but the last
+   hardware boot was 7.4-rc7. Test with `fastboot boot` only after confirming
+   the rollback/recovery path.
+2. **SMMU / QSMMU v500 handoff** - pinned/handoff code is compiled in but
+   `initcall_blacklist=arm_smmu_init` is still required. Without it S2CR
+   index 11 aborts; the vendor `moto-kernel` QSMMU v500/TBU implementation
+   still needs porting/validation.
+3. **GPIO IRQ domain** - the committed no-IRQ workaround registers the GPIO
+   chip only. The minimal-IRQ test rebooted after ~16.5 s (cause unknown);
+   `gpio-keys` and Goodix touch need the IRQ path finalized.
+4. **Touch** - SPI4 pin states are now molokai-correct (gpio48-51,
+   `qup1_se4`); controller still needs the GPIO IRQ domain and reset/IRQ
+   polarity check.
 5. **UFS MCQ** - the DT has no MCQ resources, so the driver falls back to
    legacy mode. UFS and all partitions work; MCQ can be added later.
 6. **Display/GPU** - simple-framebuffer works; DRM/DPU/GPU need the SMMU
@@ -143,69 +189,28 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
 
 ## Next actions
 
-1. Port the QSMMU v500/TBU handoff from `moto-kernel` and retest without
-   `initcall_blacklist=arm_smmu_init`.
-2. Restore the GPIO IRQ domain now that the SPI4 pin states are correct;
-   test `gpio-keys` and Goodix.
-3. Build and integrate SukiSU Nova v3.0.0 for mainline 7.4 (bundled
-   init_boot + kernelsu.ko) and verify with the SukiSU Nova manager.
+1. Back up the current stock/SukiSU state and confirm offline recovery,
+   then `fastboot boot` the 7.4 final bring-up image and check the initramfs
+   shell, UFS, SMMU-bypassed boot and SukiSU Nova built-in init messages.
+2. Port/validate the QSMMU v500/TBU handoff from `moto-kernel` and retest
+   without `initcall_blacklist=arm_smmu_init`.
+3. Resolve the GPIO IRQ domain (no-IRQ vs minimal-IRQ reboot cause); test
+   `gpio-keys` and Goodix.
 4. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.
-5. Then GPU firmware + DRM/panel bring-up.
+5. Then GPU firmware + DRM/panel bring-up and SukiSU Nova manager
+   end-to-end check on mainline.
 
-## Moving to a newer -rc (e.g. 7.4-rc7)
+## Moving to a newer base
 
-The repository applies on top of any 7.4 tree; only whole files are
-overlaid, so a rebase is mechanical:
-
-```sh
-# preferred source: GitHub archive (fast, resumable by the browser/curl)
-#   https://github.com/torvalds/linux/archive/refs/tags/v7.4-rc7.zip
-./scripts/upgrade-base.sh /path/to/v7.4-rc7.zip r1
-# or let it clone
-./scripts/upgrade-base.sh v7.4-rc7 r1
-```
-
-which clones the tag, applies PRJC plus the manual fixes
-(`patches/0003-prjc-manual-fix.patch`), overlays this repository without the
-rc6 scheduler snapshots, builds and runs `scripts/verify.sh`.
-
-and bump `CONFIG_LOCALVERSION` (the `rN` suffix) so the release name shows
-the new base (`7.4.0-rc7-halcyon_rain-aarch64-rN`).
-
-### Cheap route: tag-to-tag delta (used for rc6 -> rc7)
-
-A full tree is ~230 MB over a slow link; the delta is under 1 MB:
+The repository applies cleanly on the 7.4 tree; the helper handles clone or
+local archive extraction, PRJC/PDS merged scheduler files, overlay and
+verification:
 
 ```sh
-curl -o rc6-to-rc7.diff \
-  'https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/rawdiff/?id=v7.4-rc6&id2=v7.4-rc7'
-tar xzf cachyos-7.4-rc6-2.tar.gz           # any copy of the old base
-cd cachyos-7.4-rc6-2
-patch -p1 -R < ../rc6-to-rc7.diff          # cgit emits this diff reversed
-SKIP_SCHED_OVERLAY=1 ../../vantage-port/scripts/build.sh "$PWD" r1
+./scripts/upgrade-base.sh v7.4 r1
+# or: ./scripts/upgrade-base.sh /path/to/linux-7.4.tar.xz r1
 ```
 
-`patch -R` with cgit's `rawdiff` produced EXTRAVERSION `-rc7` with 0 rejects.
-
-Status of that move: `v7.4-rc7` was requested on 2026-12-14, but the
-kernel.org and GitHub endpoints keep dropping the transfer (git clone ends
-with "early EOF" after ~130 MB). A background retry loop is running; the
-tooling above is ready so the upgrade is one command once the source is on
-disk. Until then rc6 stays the tested base.
-
-The upstream default scheduler is EEVDF (`kernel/sched/fair.c`); PRJC/PDS
-replaces the class. The PRJC patch does **not** rebase cleanly onto rc7:
-140 hunks in 36 files (all scheduler integration points) reject there,
-while rc6 only has 2. Those files are three-way merged per file (base = rc6 vanilla, ours = rc7
-vanilla, theirs = rc6+PRJC); `git merge-file` reports **0 conflicts** for all
-36 files on this cycle. The merged scheduler files are stored in
-`patches/prjc-rc7-sched/` so the rc7+PDS build is reproducible without
-re-running the merge.
-
-Rebuilding rc7 with PRJC needs the patch rebased (or a dedicated porting
-pass); shipping a half-applied scheduler is not acceptable.
-
-Deliberately still on **rc6** for the pending hardware boot test: the image
-under test and the release name are already verified on the phone, and
-switching base invalidates that comparison for no functional gain. Move to
-rc7 once the ICC/RPMh boot issue is closed on hardware.
+`patches/prjc-merged-sched/` was merged against 7.4-rc7. 7.4 final only
+changed `kernel/sched/core.c` among scheduler files (not in the merged set),
+so those files are reused unchanged for final.

@@ -10,7 +10,9 @@ The kernel lives in `boot` / `vendor_boot` / `init_boot`. User data lives in
 - Stock rollback images:
   - `fw_vantage/boot.img`
   - `fw_vantage/vendor_boot.img`
-  - `fw_vantage/init_boot_ksu.img` (current rooted init_boot)
+  - `fw_vantage/init_boot_ksu.img` (older rooted init_boot rollback)
+  - `fw_vantage/init_boot_working_20261223.img` (current stock Android 17 +
+    SukiSU Nova v3.0.0 baseline)
 
 ## Build the test images
 
@@ -115,18 +117,22 @@ bootloader's command line is ignored), so the safety switches cannot be
 lost when an image is started with `fastboot boot`:
 
 ```
-panic=10 panic_on_oops=1 hardlockup_panic=1 softlockup_panic=1
-hung_task_panic=1 hung_task_timeout_secs=15 panic_on_rcu_stall=1
-panic_after=20 irqchip.gicv3_pseudo_nmi=1
+console=ttynull console=tty0 fbcon=map:0 qcom_geni_serial.con_enabled=0
+hr.usb=1 initcall_blacklist=arm_smmu_init panic=10 panic_after=60
+pstore.compress=none pstore.kmsg_bytes=131072 printk.devkmsg=on
+firmware_class.path=/vendor/firmware_mnt/image
 ```
 
-`CONFIG_ARM64_FDT_HANDOFF` is off in this config, so the bootloader's
-vendor DTB is used (stock-DTB baseline). `CONFIG_PANIC_ON_OOPS=y` and
-`CONFIG_PANIC_TIMEOUT=10` are also compiled in as defaults.
+`CONFIG_ARM64_FDT_HANDOFF=y` with
+`CONFIG_ARM64_FDT_HANDOFF_DTB="kaanapali-motorola-vantage.dtb"` is enabled,
+so the embedded board DTB is handed off when the bootloader's root
+compatible matches. `CONFIG_PANIC_ON_OOPS=y`, `CONFIG_PANIC_TIMEOUT=10` and
+the soft/hard lockup and hung-task panic defaults are compiled in; SukiSU
+Nova v3.0.0 is built in (`CONFIG_KSU=y`).
 
 ```sh
 BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
-  ./scripts/build.sh /path/to/linux-7.4-rc7 r0
+  ./scripts/build.sh /path/to/linux-7.4 r0
 ```
 
 `BRINGUP=1` also applies `patches/0006-pstore-ram-early-init.patch`, which
@@ -161,11 +167,13 @@ fastboot flash init_boot_a out/init_boot_port.img
 fastboot boot out/boot-stockdtb-rsc.img      # or a handoff image
 
 # rollback (stock rooted init_boot)
-fastboot flash init_boot_a /path/to/fw_vantage/init_boot_ksu.img
+fastboot flash init_boot_a /path/to/fw_vantage/init_boot_working_20261223.img
 ```
 
-`init_boot` holds no user data; `init_boot_ksu.img` is the exact image the
-phone boots today.
+`init_boot` holds no user data; `init_boot_working_20261223.img` is the
+stock Android 17 + SukiSU Nova v3.0.0 baseline the phone boots today
+(`init_boot_ksu.img` is an older rooted rollback). Do not write `init_boot`
+without confirming the offline recovery path first; prefer `fastboot boot`.
 
 ## Recovery
 

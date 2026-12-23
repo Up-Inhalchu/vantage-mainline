@@ -169,8 +169,8 @@ static void __init smp_build_mpidr_hash(void)
 }
 
 #ifdef CONFIG_ARM64_FDT_HANDOFF
-extern char __dtb_start[];
-extern char __dtb_end[];
+extern char __handoff_dtb_start[];
+extern char __handoff_dtb_end[];
 
 /*
  * The bootloaders of many phones only boot the vendor device tree from their
@@ -240,7 +240,7 @@ static void __init arm64_fdt_handoff(void)
 {
 	static char cmdline[COMMAND_LINE_SIZE];
 
-	if ((unsigned long)__dtb_end <= (unsigned long)__dtb_start)
+	if ((unsigned long)__handoff_dtb_end <= (unsigned long)__handoff_dtb_start)
 		return;
 
 	/* hr.nohandoff=1 keeps the bootloader's vendor tree (bring-up tests). */
@@ -248,17 +248,17 @@ static void __init arm64_fdt_handoff(void)
 		return;
 
 	if (!initial_boot_params ||
-	    !fdt_handoff_matches(initial_boot_params, __dtb_start))
+	    !fdt_handoff_matches(initial_boot_params, __handoff_dtb_start))
 		return;
 
 	strscpy(cmdline, boot_command_line, sizeof(cmdline));
 
 	/*
-	 * __dtb_start is part of the kernel image and already mapped, so no
+	 * __handoff_dtb_start is part of the kernel image and already mapped, so no
 	 * fixmap remap is needed (and remapping would alias the vendor FDT
 	 * mapping in the shared fixmap window).
 	 */
-	if (!early_init_dt_scan(__dtb_start, __pa(__dtb_start)))
+	if (!early_init_dt_scan(__handoff_dtb_start, __pa(__handoff_dtb_start)))
 		return;
 
 	strscpy(boot_command_line, cmdline, sizeof(cmdline));

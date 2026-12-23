@@ -4,31 +4,37 @@ Mainline Linux bring-up for the Motorola Signature `XT2603-1`
 (`vantage`, Qualcomm **SM8845 / Molokai**, a Kaanapali derivative; the
 vendor software platform string is `canoe`).
 
-Goal: Linux **7.4-rc7** + CachyOS **PRJC/PDS** scheduler, booting on this phone.
+Goal: Linux **7.4 final** + CachyOS **PRJC/PDS** scheduler, booting on this
+phone with **SukiSU Nova v3.0.0** built into the kernel.
 
-> **STATUS: boots to an initramfs shell on hardware.**
-> 7.4-rc7 + PRJC/PDS reaches userspace via the stock vendor-DTB handoff,
-> brings up the USB ACM console (`/dev/ttyACM0`), the simple-framebuffer
-> console, and all UFS LUNs/partitions. The SMMU driver is temporarily
-> blacklisted; the QSMMU v500 TBU handoff is the remaining blocker for
-> GPU/display acceleration. Read `docs/STATUS.md` first.
+> **STATUS: 7.4 final + PRJC/PDS + SukiSU Nova builds cleanly.**
+> Starting from a pristine `linux-7.4.tar.xz`, the repository builds
+> `7.4.0-halcyon_rain-aarch64-r1` with SukiSU Nova v3.0.0 built-in
+> (`CONFIG_KSU=y`, version 35000) and verifies 175 enabled DT nodes with a
+> built-in driver. On hardware, the 7.4-rc7 bring-up reached an initramfs
+> shell through the stock vendor-DTB handoff with USB ACM
+> (`/dev/ttyACM0`), the simple-framebuffer console and all six UFS LUNs.
+> The equivalent **7.4 final on-device test is still pending**; the phone
+> remains on stock Android 17 + SukiSU Nova. Read `docs/STATUS.md` first.
 
 ## Progress
 
-On hardware:
+On hardware (last on-device run: 7.4-rc7):
 
 - [x] Bootloader accepts and boots the mainline image (`fastboot boot`)
 - [x] Kernel reaches the initramfs shell on hardware
 - [x] USB ACM console (`hr.usb=1`) and framebuffer console (`console=tty0`)
 - [x] UFS enumerates all six LUNs; Android partitions are visible
 - [x] Molokai TLMM pinctrl binds and registers the GPIO chip
-- [ ] SMMU handoff (QSMMU v500 / TBU); currently `initcall_blacklist=arm_smmu_init`
+- [ ] 7.4 final on-device boot test (offline build verified)
+- [ ] SMMU handoff validated (QSMMU v500 / TBU); currently `initcall_blacklist=arm_smmu_init`
 - [ ] GPIO IRQ domain (keys/touch wait for it)
-- [ ] SukiSU Nova v3.0.0 on mainline 7.4 (stock Android 17 daily baseline uses SukiSU Nova)
+- [ ] SukiSU Nova v3.0.0 built-in root verified end-to-end on mainline
 
-In the tree (built and clean-room verified, see below):
+In the tree (built and clean-room verified on Linux 7.4 final):
 
-- [x] Linux 7.4-rc7 arm64 with CachyOS PRJC/PDS (`7.4.0-rc7-halcyon_rain-aarch64-r0`)
+- [x] Linux 7.4 final arm64 with CachyOS PRJC/PDS (`7.4.0-halcyon_rain-aarch64-r1`)
+- [x] SukiSU Nova v3.0.0 built-in (`drivers/kernelsu`, `CONFIG_KSU=y`, reports version 35000)
 - [x] Official Molokai/vantage upstream series backported
 - [x] TLMM, GCC, GPUCC, DISPCC, TCSRCC (Kaanapali drivers + Molokai deltas)
 - [x] RPMh RSC/clock/regulators, SPMI arbiter, PMIC children
@@ -39,19 +45,20 @@ In the tree (built and clean-room verified, see below):
 - [x] BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes) + DSI1
 - [x] Goodix GT9916 touchscreen (SPI4, supplies, reset/IRQ)
 - [x] `ARM64_FDT_HANDOFF`: Image embeds the board DTB (upstream binding)
+- [x] SMMU pinned/handoff support in `overlay/` (still blacklisted on boot)
 - [x] initramfs with shell, panic marker and USB ACM console
 - [ ] Audio, camera, video, Wi-Fi/BT, charging UI
 
 ## Kernel identity
 
 ```
-package:   linux-halcyon_rain-aarch64-7.4.0-rc7-r0
-uname -r:  7.4.0-rc7-halcyon_rain-aarch64-r0
+package:   linux-halcyon_rain-aarch64-7.4.0-r1
+uname -r:  7.4.0-halcyon_rain-aarch64-r1
 ```
 
 The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 (`CONFIG_LOCALVERSION`); bump it per build or pass it:
-`./scripts/build.sh /path/to/linux-7.4-rc6 r2`.
+`./scripts/build.sh /path/to/linux-7.4 r2`.
 
 ## Device facts (measured)
 
@@ -63,13 +70,13 @@ The ARM64 successor of the retired `amd64v3` stack. `rN` is the revision
 - Panel: BOE ILI97680A, 1264x2780, 165 Hz max, DSC
 - Touch: Goodix GT9916 (SPI)
 - PMIC: PMK8550, PM8550, PM8550VE, PM8010, PMR735D, PMIH010x
-- Stock: Android 17, `A171SWVH.21-16-16-2`, kernel 6.12.58-android16-6
+- Stock: Android 17, `A171SWVH.21-16-16-2`, kernel 6.12.58-android16-6, rooted with SukiSU Nova v3.0.0
 
 ## Two build lines
 
 | Line | Script | Purpose |
 |---|---|---|
-| **7.4-rc7 + PDS** | `scripts/build.sh` | the deliverable kernel |
+| **7.4 final + PDS + SukiSU Nova** | `scripts/build.sh` | the deliverable kernel |
 | linux-next | `scripts/build-next.sh` | reference for the official upstream path |
 
 ## Build
@@ -97,20 +104,55 @@ git clone https://github.com/Up-Inhalchu/vantage-mainline
 ## Building the kernel
 
 ```bash
-./scripts/build.sh /path/to/linux-7.4-rc6          # Image + DTBs
+# get the 7.4 final source, e.g. from kernel.org or a local mirror
+tar -xJf linux-7.4.tar.xz
+
+# full deliverable config (vantage_defconfig)
+./scripts/build.sh /path/to/linux-7.4 r1
+
+# bring-up self-recovery config (forced panic cmdline, stock-DTB baseline)
+BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+  ./scripts/build.sh /path/to/linux-7.4 r1
+
 ./scripts/mkinitramfs.sh                            # out/initramfs.cpio.gz
 ./scripts/mkimage.sh \
-  /path/to/linux-7.4-rc6/arch/arm64/boot/Image \
-  /path/to/linux-7.4-rc6/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
+  /path/to/linux-7.4/arch/arm64/boot/Image \
+  /path/to/linux-7.4/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb
 ```
 
-`scripts/build.sh` applies the PRJC patch, overlays `overlay/` (7.4-rc6
-scheduler fixes, backported drivers, DTB selection), installs
-`configs/vantage_defconfig` and builds `Image` + `dtbs`.
+`scripts/build.sh` applies the CachyOS PRJC/PDS patch, installs the merged
+scheduler files from `patches/prjc-merged-sched/`, overlays `overlay/`
+(backported drivers, board DTS, persistent built-in DTB handoff, SMMU
+pinned/handoff support, pinctrl bring-up workaround and SukiSU Nova
+v3.0.0 under `drivers/kernelsu/`), applies the Kaanapali DSI1 and panic
+patches, installs the defconfig (`CONFIG_ARM64_FDT_HANDOFF=y`,
+`CONFIG_KSU=y`) and builds `Image` + `dtbs`.
+
+SukiSU Nova is built into the non-GKI mainline kernel:
+
+- `drivers/kernelsu/` is SukiSU-Nova v3.0.0 `kernel/` plus its UAPI headers;
+  `drivers/Kconfig` and `drivers/Makefile` wire it in.
+- Required config: `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_SU=y`,
+  `CONFIG_KPROBES=y`, `CONFIG_EXT4_FS=y`, `CONFIG_KALLSYMS_ALL=y`,
+  `CONFIG_SECURITY_SELINUX=y` (with `CONFIG_SECURITY_NETWORK=y`) and
+  `CONFIG_FTRACE_SYSCALLS=y` (which selects `CONFIG_TRACING` and
+  `CONFIG_TRACEPOINTS`).
+- `drivers/kernelsu/Kbuild` pins `KSU_VERSION=35000` and
+  `v3.0.0-a900f6d8@release`, matching the SukiSU Nova `com.sukisu.nova`
+  manager and the stock Android 17 baseline.
+- `overlay/Kbuild` orders `drivers/built-in.a` after `security/built-in.a`
+  so the generated `security/selinux/flask.h` exists when `drivers/kernelsu`
+  compiles.
+
+For the stock Android 17 daily driver, SukiSU Nova remains in its bundled
+`init_boot` mode (`ksuinit` + `kernelsu.ko`) and is backed up as
+`fw_vantage/init_boot_working_20261223.img`. The obsolete standard KernelSU
+v3.3.2 LKM is not used or carried in the mainline tree.
 
 The repository is self-contained: starting from the untouched
-`cachyos-7.4-rc6-2.tar.gz` extract, a clean build succeeds and
-`scripts/verify.sh` reports **176 enabled DT nodes, 0 without a driver**.
+`linux-7.4.tar.xz`, `./scripts/verify.sh` on the built bring-up tree reports
+**175 enabled DT nodes, 0 without a driver** and the kernel version
+`7.4.0-halcyon_rain-aarch64-r1`.
 
 ## Verify
 
@@ -119,26 +161,24 @@ The repository is self-contained: starting from the untouched
 ```
 
 Checks the Image, the release name, the board DTB, DTB-vs-driver coverage
-and the board options (`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, GPUCC,
-DRM + panel, touch, pstore).
+and the key board options (`ARM64_FDT_HANDOFF`, Molokai TLMM/ICC, GPUCC,
+DRM + panel, pstore, PRJC/PDS and SukiSU Nova built-in).
 
-### Moving to a newer -rc
+### Moving to a newer base
 
-Whole trees are large; the tag-to-tag delta is not:
-
-```sh
-curl -o delta.diff 'https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/rawdiff/?id=v7.4-rc6&id2=v7.4-rc7'
-# cgit emits rawdiff reversed: apply with -R on an old-base tree
-patch -p1 -R < delta.diff
-SKIP_SCHED_OVERLAY=1 ./scripts/build.sh "$PWD" r1
-```
-
-If the PRJC patch rejects scheduler hunks on the new base, the merged
-scheduler files in `patches/prjc-rc7-sched/` are installed with:
+Whole trees are large; the helper handles extraction/clone, PRJC/PDS,
+overlay, build and verify:
 
 ```sh
-PRJC_RC7=1 SKIP_SCHED_OVERLAY=1 ./scripts/build.sh /path/to/linux-7.4-rc7 r1
+./scripts/upgrade-base.sh v7.4 r1
+# or from an already downloaded kernel.org tarball
+./scripts/upgrade-base.sh /path/to/linux-7.4.tar.xz r1
 ```
+
+The merged PRJC/PDS scheduler files in `patches/prjc-merged-sched/` were
+generated against 7.4-rc7. 7.4 final changed only `kernel/sched/core.c`
+among the scheduler files (one upstream fix, not part of the merged set),
+so the same merged files apply unchanged to 7.4 final.
 
 ## Test on the phone
 
@@ -150,9 +190,9 @@ Nothing is flashed by default:
 
 Boots the image, waits for Android, pulls `/sys/fs/pstore` and prints the
 mainline log. `docs/BOOT_TEST.md` covers the images, the `init_boot`
-workflow and rollback; `fw_vantage/init_boot_ksu.img` is the stock
-rooted rollback image and `fw_vantage/init_boot_working_20261223.img`
-is the current SukiSU Nova-patched stock Android 17 baseline.
+workflow and rollback; `fw_vantage/init_boot_ksu.img` and
+`fw_vantage/init_boot_working_20261223.img` are the rooted rollback
+baselines.
 
 ## Tools
 
@@ -166,7 +206,7 @@ is the current SukiSU Nova-patched stock Android 17 baseline.
 | `scripts/pstore_report.sh` | summarise a mainline boot log |
 | `scripts/verify.sh` | built-tree sanity checks |
 | `scripts/selftest.sh` | regression checks for the tools themselves |
-| `scripts/upgrade-base.sh` | move the port to a newer `-rc` |
+| `scripts/upgrade-base.sh` | move the port to a newer `-rc`/final base |
 | `scripts/base-diff.sh` | warn when overlay files changed upstream |
 | `scripts/super_extract.py` | read `super.img_sparsechunk.*` in place |
 | `scripts/erofs_extract.py` | minimal EROFS reader (vendor partition) |
@@ -177,9 +217,9 @@ is the current SukiSU Nova-patched stock Android 17 baseline.
 ## Layout
 
 ```text
-patches/          CachyOS PRJC 7.4 patch, Kaanapali DSI1 patch
-overlay/          files copied into the kernel tree
-configs/          vantage_defconfig (savedefconfig output)
+patches/          CachyOS PRJC 7.4 patch + merged scheduler, DSI1, panic/pstore
+overlay/          files copied into the kernel tree (incl. drivers/kernelsu/)
+configs/          vantage_defconfig, vantage_bringup_defconfig
 dts/              stock DTBs, upstream DTS reference, panel data
 initramfs/        init.c for the bring-up initramfs
 vendor-drivers/   Motorola vendor driver sources (reference/fallback)
@@ -203,5 +243,5 @@ docs/GPU.md       GPU stack (msm + Freedreno + Turnip)
   recovery path: the 2026-12-15 incident corrupted other partitions, not
   `init_boot`; data was preserved by aligning the partition table offline.
 - The phone runs stock Android 17 (`A171SWVH.21-16-16-2`) + **SukiSU Nova
-  v3.0.0**; userdata is intact. Root policy is SukiSU Nova (the standard
+  v3.0.0**; userdata is intact. Root policy is SukiSU Nova only (the standard
   KernelSU v3.3.2 LKM path is dropped because it fails to boot the phone).

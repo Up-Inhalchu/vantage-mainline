@@ -1,44 +1,42 @@
 #!/usr/bin/env bash
-# Build the ALOR/vantage mainline bring-up kernel.
-# Usage: ./scripts/build.sh /path/to/linux-7.4-rc6 [rN]
-#        SKIP_SCHED_OVERLAY=1 ./scripts/build.sh /path/to/linux-7.4-rc7 r1
+# Build the vantage mainline bring-up kernel (Linux 7.4 final + PRJC/PDS +
+# SukiSU Nova v3.0.0 built-in).
+#
+# Usage: ./scripts/build.sh /path/to/linux-7.4 [rN]
+#        BRINGUP=1 CONFIG_FILE=$PWD/configs/vantage_bringup_defconfig \
+#            ./scripts/build.sh /path/to/linux-7.4 r1
+#        SKIP_PRJC=1 ./scripts/build.sh /path/to/linux-7.4 r1
 set -euo pipefail
 
-KERNEL=${1:?usage: $0 /path/to/linux-7.4-rc6 [rN]}
+KERNEL=${1:?usage: $0 /path/to/linux-7.4 [rN]}
 REV=${2:-}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$KERNEL"
 
 if [ -n "${SKIP_PRJC:-}" ]; then
-	echo "== SKIP_PRJC: building without the CachyOS PRJC patch =="
+	echo "== SKIP_PRJC: building without the CachyOS PRJC/PDS scheduler =="
 else
-echo "== applying CachyOS PRJC 7.4 patch (reject allowed) =="
-git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy.patch" 2>/dev/null || \
-	patch -p1 --forward < "$HERE/patches/0001-prjc-cachy.patch" || true
-nrej=$(find . -name '*.rej' | wc -l)
-if [ "$nrej" -ne 0 ]; then
-	echo "NOTE: $nrej reject(s) from the PRJC patch:"
-	find . -name '*.rej'
-fi
-fi
+	echo "== applying CachyOS PRJC 7.4 patch (reject allowed) =="
+	git apply --reject --whitespace=nowarn "$HERE/patches/0001-prjc-cachy.patch" 2>/dev/null || \
+		patch -p1 --forward < "$HERE/patches/0001-prjc-cachy.patch" || true
+	nrej=$(find . -name '*.rej' | wc -l)
+	if [ "$nrej" -ne 0 ]; then
+		echo "NOTE: $nrej reject(s) from the base PRJC patch:"
+		find . -name '*.rej'
+	fi
 
-if [ -n "${PRJC_RC7:-}" ]; then
-	echo "== installing PRJC files merged onto this base (PRJC_RC7) =="
-	(cd "$HERE/patches/prjc-rc7-sched" && \
+	echo "== installing merged PRJC/PDS scheduler files =="
+	(cd "$HERE/patches/prjc-merged-sched" && \
 		find . -type f ! -name README -exec install -D {} "$KERNEL/{}" \;)
+	# Merged files supersede the rejected scheduler hunks; drop their .rej files.
+	(cd "$HERE/patches/prjc-merged-sched" && \
+		find . -type f ! -name README -print) | while read -r rel; do
+		rm -f "$KERNEL/$rel.rej"
+	done
 fi
 
-echo "== overlaying 7.4-rc6 manual fixes and ALOR drivers =="
-if [ -n "${SKIP_SCHED_OVERLAY:-}" ]; then
-	# Newer -rc: the two PRJC-touched scheduler files come from the
-	# 0003 patch instead of the rc6 snapshot in overlay/.
-	rsync -a --exclude 'include/linux/sched.h' \
-		--exclude 'kernel/sched/syscalls.c' "$HERE/overlay/." .
-	echo "== applying PRJC manual fixes (0003) =="
-	patch -p1 --forward < "$HERE/patches/0003-prjc-manual-fix.patch" || true
-else
-	cp -a "$HERE/overlay/." .
-fi
+echo "== overlaying vantage DTS/drivers and SukiSU Nova v3.0.0 =="
+cp -a "$HERE/overlay/." .
 
 echo "== applying kaanapali DSI1 patch =="
 patch -p1 --forward < "$HERE/patches/0002-kaanapali-dsi1.patch" || true
@@ -78,4 +76,4 @@ done
 make ARCH=arm64 LLVM=1 -j"$(nproc)" Image dtbs
 
 echo "== done: $KERNEL/arch/arm64/boot/Image =="
-echo "== dtb:  $KERNEL/arch/arm64/boot/dts/qcom/alor-vantage.dtb =="
+echo "== dtb:  $KERNEL/arch/arm64/boot/dts/qcom/kaanapali-motorola-vantage.dtb =="

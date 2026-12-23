@@ -2,7 +2,7 @@
 
 Checked against:
 
-- local Linux **7.4-rc6** tree
+- local Linux **7.4 final** tree
 - `torvalds/linux` code search on GitHub
 - Motorola `kernel-common` 6.12.58 as a behavioral reference
 

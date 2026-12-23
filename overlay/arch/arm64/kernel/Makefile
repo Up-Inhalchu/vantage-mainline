@@ -104,9 +104,13 @@ $(srctree)/$(handoff-dtb): FORCE
 quiet_cmd_handoff_dtb = WRAP    $@
       cmd_handoff_dtb = { \
 		echo '/* generated from $(handoff-dtb) */'; \
-		printf '\t.section .dtb.init.rodata,"a"\n'; \
+		printf '\t.section .rodata.dtb,"a"\n'; \
 		printf '\t.balign 32\n'; \
+		printf '\t.global __handoff_dtb_start\n'; \
+		printf '__handoff_dtb_start:\n'; \
 		printf '\t.incbin "$(srctree)/$(handoff-dtb)"\n'; \
+		printf '\t.global __handoff_dtb_end\n'; \
+		printf '__handoff_dtb_end:\n'; \
 		printf '\t.balign 32\n'; \
 	} > $@
 

@@ -1,0 +1,14 @@
+PRJC/PDS scheduler files merged onto Linux 7.4-rc7.
+
+The CachyOS PRJC 7.4 patch applies to rc7 with 140 rejected hunks in 36
+scheduler files. Each of those files here is the result of
+
+    git merge-file -p <rc7 vanilla> <rc6 vanilla> <rc6 + PRJC>
+
+which produced zero conflicts.
+
+Linux 7.4 final only changed kernel/sched/core.c among the scheduler files
+(one upstream fix in proxy_reset_donor); core.c is not part of this merged
+set, so these files apply unchanged to 7.4 final. `build.sh` installs them
+after the base PRJC patch (and drops their .rej files) so the scheduler
+always gets the complete PRJC/PDS integration.
