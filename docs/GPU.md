@@ -59,7 +59,18 @@ Why:
 
 The mainline adreno driver asks for `gen80900_gmu.bin`, `gen80900_sqe.fw`,
 `gen80900_aqe.fw` and (for zap) `gen80900_zap.mbn` on the Adreno 829 (see
-`a8xx_catalog.c`). The stock vendor partition contains exactly:
+`a8xx_catalog.c`). `scripts/build.sh` embeds them automatically with
+`ZEROWRITE=1` from `../fw_vantage/firmware` (or `GPU_FW_DIR`).
+
+Status (2026-12-24): the first GPU probe reached `Loaded GMU firmware
+v5.3.25` but then timed out on `HFI_H2F_MSG_GX_BW_PERF_VOTE` and `GMU OOB
+set GPU_SET`. Root cause: Molokai's command DB lists `gmxc.lvl` with no
+levels, so the GX votes were never built; the pending upstream patch that
+falls back to `mx.lvl` (plus the 7nm DSI PHY digital-top power-on fix) is
+backported in `overlay/` and built into the latest zero-write image,
+pending hardware verification.
+
+The stock vendor partition contains exactly:
 
 ```
 /firmware/gen80900_gmu.bin

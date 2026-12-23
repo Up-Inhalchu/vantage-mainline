@@ -92,11 +92,22 @@ Done in the `vantage-mainline` 7.4 tree:
 - Molokai interconnect providers (`molokai.c` from the ICC v2 series,
   binding + header), compiled as `CONFIG_INTERCONNECT_QCOM_MOLOKAI=y`
 
-Pending:
+Backported for 7.4 display/GPU bring-up (built, hardware test pending):
 
-- GMU 829 firmware binding (`qcom,adreno-gmu-829.0`) - not needed on 7.4,
-  which selects the GMU chip id from the catalog
-- ILI97680A panel driver + DSI1 on the 7.4 display stack
+- `drm/msm/dsi/phy`: power up the digital top before starting the 7nm PLL
+  (`DIGTOP_PWRDN_B` with the PLL bias) — fixes the Molokai/DSI1 PLL lock
+  failure and orphan clock reparent warnings
+- `drm/msm/a6xx`: fall back from GMxC to MX when `gmxc.lvl` has no levels
+  in the command DB — fixes the Adreno 829 GMU hang on the first
+  `HFI_H2F_MSG_GX_BW_PERF_VOTE`
+- Board DSI1 supplies from the stock DTB: `vdda` = L2F 1.2V, `vdds` =
+  L2I 0.9V
+- `rpmhpd` gfx/gmxc sync_state clamp exception is already present in the
+  7.4 base
+
+The previous pending items are covered: `qcom,adreno-gmu-829.0` is not
+needed on 7.4 (the catalog selects the GMU chip id), and the ILI97680A
+panel driver + DSI1 are in `overlay/`.
 
 ## Consequence for this repository
 

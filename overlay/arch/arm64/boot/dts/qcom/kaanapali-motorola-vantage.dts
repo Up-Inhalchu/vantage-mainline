@@ -894,7 +894,12 @@
 	};
 };
 
+&mdss {
+	status = "okay";
+};
+
 &mdss_dsi1 {
+	vdda-supply = <&vreg_l2f_1p2>;
 	status = "okay";
 
 	#address-cells = <1>;
@@ -913,6 +918,7 @@
 };
 
 &mdss_dsi1_phy {
+	vdds-supply = <&vreg_l2i_0p9>;
 	status = "okay";
 };
 

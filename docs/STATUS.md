@@ -39,6 +39,25 @@ hardware boot verified; SukiSU Nova mainline deferred).
   16.5 s reboot did not reproduce. Touch IRQ counts are high during probe
   (~4.4k) but the system stays stable; end-to-end touch input still needs
   DRM/Android userspace validation.
+- **Display + GPU probe fixes built (2026-12-24, hardware test pending)**:
+  the board DTS now enables `&mdss`, `&mdss_dsi1` and `&mdss_dsi1_phy`
+  with the stock DTB supplies `vdda` (`vreg_l2f_1p2`) and `vdds`
+  (`vreg_l2i_0p9`). Two upstream fixes are backported in `overlay/`:
+  - `drm/msm/dsi/phy`: power the PHY digital top (`DIGTOP_PWRDN_B`)
+    together with the 7nm PLL bias, so the first PLL prepare from clock
+    reparenting can lock. Fixes `DSI PLL(1) lock failed,
+    status=0x00000000` and the `dsi1_phy_pll_out_* already
+    disabled/unprepared` warnings.
+  - `drm/msm/adreno`: treat an empty `gmxc.lvl` command-DB entry as
+    absent and fall back to `mx.lvl` for GX votes. Fixes the Adreno 829
+    GMU hang on the first `HFI_H2F_MSG_GX_BW_PERF_VOTE`, followed by the
+    `GMU OOB set GPU_SET` timeout.
+  `scripts/build.sh` with `ZEROWRITE=1` now also embeds the four
+  `gen80900_*` firmware files from `fw_vantage/firmware` (override with
+  `GPU_FW_DIR`) into the built-in initramfs. The clean-room build passes
+  `scripts/verify.sh` (174 enabled DT nodes, 0 without a built-in driver);
+  the new image is ready for a zero-write `fastboot boot` test. The phone
+  remains on stock Android 17 + SukiSU Nova, untouched.
 - **SMMU is enabled and hardware-verified (2026-12-24)**: both `15000000`
   apps-smmu and `3da0000` GPU SMMU probe with `qcom,handoff-smrs` SMR idx 2
   (sid 0x800 mask 0x2 cb 2) preserved, 11 IOMMU groups are created, and
@@ -163,8 +182,11 @@ User space / tools:
 1. **QSMMU v500/TBU advanced support** - SMMUs are enabled and basic
    translation works; vendor QSMMU v500/TBU halt/actlr/3-level-table and
    GPU/DPU integration still need porting/validation.
-2. **Display/DRM/DPU/GPU** - simple-framebuffer works; DRM/DPU/GPU need the
-   remaining QSMMU v500/TBU pieces and Adreno 829 firmware.
+2. **Display/DRM/DPU/GPU** - simple-framebuffer works; the DSI PHY PLL,
+   GMU GMxC fallback, DSI supplies and embedded firmware fixes are built
+   into the latest zero-write image and await hardware verification.
+   Remaining QSMMU v500/TBU pieces may still be needed for full GPU/DPU
+   operation.
 3. **Touch end-to-end** - Goodix GT9916 probes and gets its IRQ; input event
    validation needs the DRM/panel path and Android userspace.
 4. **UFS MCQ** - the DT has no MCQ resources, so the driver falls back to
@@ -178,10 +200,11 @@ User space / tools:
 
 ## Next actions
 
-1. Continue QSMMU v500/TBU advanced support (actlr/TBU/3-level tables) and
-   bring up DRM/DPU/GPU with Adreno 829 firmware.
-2. Validate Goodix touch input end-to-end once DRM/panel and Android
-   userspace are reachable.
+1. Zero-write `fastboot boot` test of the rebuilt image: verify no DSI
+   PLL lock failures/warnings, `/dev/dri/card0` with msm DRM, panel up
+   and Adreno 829 GPU init completing without GMU timeouts.
+2. Continue QSMMU v500/TBU advanced support if needed for GPU/DPU; then
+   validate touch input end-to-end under DRM and Android userspace.
 3. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.
 4. Then UFS MCQ, audio, Wi-Fi/BT, charging UI.
 5. Revisit SukiSU Nova mainline integration after the bring-up stabilizes

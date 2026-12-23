@@ -18,7 +18,10 @@ integration is deferred until the bring-up is further along.
 > apps-smmu and `3da0000` GPU SMMU) are now enabled and hardware-verified
 > (11 IOMMU groups, display handoff SMR preserved). The minimal GPIO IRQ
 > domain also works: `gpio-keys` and Goodix GT9916 touch probe with real
-> IRQs. Display/DRM/DPU/GPU bring-up is next. Read `docs/STATUS.md` first.
+> IRQs. The DSI PHY digital-top fix, Adreno GMxC->MX fallback, DSI1 supplies
+> and embedded `gen80900_*` firmware are built into the latest zero-write
+> image; display/DRM/DPU/GPU hardware verification is next. Read
+> `docs/STATUS.md` first.
 
 ## Progress
 
@@ -54,6 +57,7 @@ In the tree (clean-room built and hardware-tested for boot):
 - [x] SMMU pinned/handoff support in `overlay/` (enabled at boot, hardware-verified)
 - [x] Minimal GPIO IRQ domain + Goodix touch / gpio-keys IRQs (hardware-verified)
 - [x] Zero-write embedded diagnostic init (`ZEROWRITE=1`, `/hr_init` + `rdinit=/hr_init`)
+- [x] Display/GPU bring-up fixes backported and built: DSI PHY digital-top power, GMxC->MX fallback, DSI1 supplies, embedded `gen80900_*` firmware
 - [x] initramfs with shell, panic marker and USB ACM console
 
 ## Kernel identity

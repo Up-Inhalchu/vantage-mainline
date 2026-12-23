@@ -77,6 +77,14 @@ if [ -n "${ZEROWRITE:-}" ]; then
 		-o "$ZWDIR/hr_init" "$HERE/initramfs/init.c"
 	cp "$HERE/initramfs/init.sh" "$ZWDIR/init.sh"
 	chmod 0755 "$ZWDIR/hr_init"
+	# Optional Adreno firmware (proprietary, kept outside the repo) so that
+	# the GPU can probe from the built-in initramfs.
+	fwdir="${GPU_FW_DIR:-$HERE/../fw_vantage/firmware}"
+	for fw in gen80900_sqe.fw gen80900_gmu.bin gen80900_aqe.fw gen80900_zap.mbn; do
+		[ -f "$fwdir/$fw" ] || continue
+		mkdir -p "$ZWDIR/lib/firmware"
+		cp "$fwdir/$fw" "$ZWDIR/lib/firmware/"
+	done
 	./scripts/config --file .config --set-str INITRAMFS_SOURCE "$ZWDIR"
 	cmdline=$(sed -n 's/^CONFIG_CMDLINE="\(.*\)"$/\1/p' .config | head -n1)
 	case " $cmdline " in
