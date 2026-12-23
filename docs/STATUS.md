@@ -28,11 +28,17 @@ hardware boot verified; SukiSU Nova mainline deferred).
   caused an early boot failure before init; the same kernel without KSU boots
   correctly. Mainline SukiSU is deferred until after bring-up; stock Android
   daily still runs SukiSU Nova.
-- `pinctrl-molokai` binds and registers the GPIO chip with the committed
-  no-IRQ bring-up workaround (`MSM-GPIO: after gpiochip_add_data ret=0`).
-  `gpio-keys` and Goodix touch still defer because of the missing GPIO IRQ
-  domain. The later minimal-IRQ test registered `gpio-keys` and UFS but
-  rebooted after ~16.5 s; cause not isolated.
+- **GPIO IRQ domain + touch are working (2026-12-24)**: `pinctrl-msm` now
+  resolves the PDC `wakeup-parent` normally and falls back to the simple
+  TLMM GPIO IRQ domain if the parent is unavailable (instead of deferring
+  forever). On hardware with SMMU enabled, `gpiochip_add_data` returns 0,
+  `gpio-keys` registers (`input3`), and Goodix GT9916 probes on SPI4 as
+  `Goodix Berlin Capacitive TouchScreen` (`spi0.0/input/input2`) with
+  `/proc/interrupts` showing `msm-gpio 55 Edge goodix-berlin`,
+  `msm-gpio 124 Edge AI Key`, and `spmi-gpio 5 Edge Volume Up`. The earlier
+  16.5 s reboot did not reproduce. Touch IRQ counts are high during probe
+  (~4.4k) but the system stays stable; end-to-end touch input still needs
+  DRM/Android userspace validation.
 - **SMMU is enabled and hardware-verified (2026-12-24)**: both `15000000`
   apps-smmu and `3da0000` GPU SMMU probe with `qcom,handoff-smrs` SMR idx 2
   (sid 0x800 mask 0x2 cb 2) preserved, 11 IOMMU groups are created, and
@@ -125,10 +131,11 @@ Kernel side:
   14-point GPU OPP table.
 - Display: BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes),
   Kaanapali DSI1 controller/PHY, simple-framebuffer passthrough.
-- Touch: Goodix Berlin GT9916 on SPI4 (`goodix_berlin_spi`), reset on
+- Touch/GPIO: Goodix Berlin GT9916 on SPI4 (`goodix_berlin_spi`), reset on
   TLMM 161, IRQ on TLMM 55, supplies L4B/L14B added to the PM8550 regulator
-  container. `&spi4` is enabled in the final board DTS (`.r7` had it
-  temporarily disabled for a no-touch experiment).
+  container. `pinctrl-msm` uses the PDC wakeup parent when present with a
+  simple GPIO IRQ-domain fallback; both Goodix and `gpio-keys` probe and
+  register IRQs on hardware.
 - `ARM64_FDT_HANDOFF`: the Image embeds the board DTB (`.rodata.dtb`,
   `__handoff_dtb_start/end`) and boots it over the vendor tree when the
   compatible matches, keeping the bootloader memory map/reservations/initrd.
@@ -156,18 +163,15 @@ User space / tools:
 1. **QSMMU v500/TBU advanced support** - SMMUs are enabled and basic
    translation works; vendor QSMMU v500/TBU halt/actlr/3-level-table and
    GPU/DPU integration still need porting/validation.
-2. **GPIO IRQ domain** - the committed no-IRQ workaround registers the GPIO
-   chip only. The minimal-IRQ test rebooted after ~16.5 s (cause unknown);
-   `gpio-keys` and Goodix touch need the IRQ path finalized.
-3. **Touch** - SPI4 pin states are molokai-correct (gpio48-51, `qup1_se4`);
-   the controller still needs the GPIO IRQ domain and reset/IRQ polarity check.
+2. **Display/DRM/DPU/GPU** - simple-framebuffer works; DRM/DPU/GPU need the
+   remaining QSMMU v500/TBU pieces and Adreno 829 firmware.
+3. **Touch end-to-end** - Goodix GT9916 probes and gets its IRQ; input event
+   validation needs the DRM/panel path and Android userspace.
 4. **UFS MCQ** - the DT has no MCQ resources, so the driver falls back to
    legacy mode. UFS and all partitions work; MCQ can be added later.
-5. **Display/GPU** - simple-framebuffer works; DRM/DPU/GPU need the SMMU
-   handoff and firmware.
-6. **Audio, Wi-Fi/BT, charging UI** - not started; many components need
+5. **Audio, Wi-Fi/BT, charging UI** - not started; many components need
    the LPASS/ADSP/SPSS remoteprocs and pmic-glink.
-7. **SukiSU Nova on mainline** - deferred. The temporary built-in
+6. **SukiSU Nova on mainline** - deferred. The temporary built-in
    `CONFIG_KSU=y` integration failed before init on hardware; mainline
    defaults to no KSU. Stock Android 17 daily still uses SukiSU Nova bundled
    in `init_boot`.
@@ -175,11 +179,11 @@ User space / tools:
 ## Next actions
 
 1. Continue QSMMU v500/TBU advanced support (actlr/TBU/3-level tables) and
-   bring up DRM/DPU/GPU with firmware.
-2. Resolve the GPIO IRQ domain (no-IRQ vs minimal-IRQ reboot cause); test
-   `gpio-keys` and Goodix via zero-write boot.
+   bring up DRM/DPU/GPU with Adreno 829 firmware.
+2. Validate Goodix touch input end-to-end once DRM/panel and Android
+   userspace are reachable.
 3. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.
-4. Then GPU firmware + DRM/panel bring-up.
+4. Then UFS MCQ, audio, Wi-Fi/BT, charging UI.
 5. Revisit SukiSU Nova mainline integration after the bring-up stabilizes
    (find the early built-in KSU failure and retest with zero-write image).
 

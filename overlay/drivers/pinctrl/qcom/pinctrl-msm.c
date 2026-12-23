@@ -1468,31 +1468,31 @@ static int msm_gpio_init(struct msm_pinctrl *pctrl)
 	if (msm_gpio_needs_valid_mask(pctrl))
 		chip->init_valid_mask = msm_gpio_init_valid_mask;
 
-	pr_info("MSM-GPIO: enter\n");
-	/* BRINGUP: register the GPIO chip, but skip its IRQ domain for now. */
-	pr_info("MSM-GPIO: registering gpiochip without IRQ for bring-up\n");
-	goto add_chip;
 	np = of_parse_phandle(pctrl->dev->of_node, "wakeup-parent", 0);
-	pr_info("MSM-GPIO: wakeup-parent parsed\n");
 	if (np) {
 		chip->irq.parent_domain = irq_find_matching_host(np,
 						 DOMAIN_BUS_WAKEUP);
-		pr_info("MSM-GPIO: parent_domain=%px\n", chip->irq.parent_domain);
 		of_node_put(np);
-		if (!chip->irq.parent_domain)
-			return -EPROBE_DEFER;
-		chip->irq.child_to_parent_hwirq = msm_gpio_wakeirq;
-		/*
-		 * Let's skip handling the GPIOs, if the parent irqchip
-		 * is handling the direct connect IRQ of the GPIO.
-		 */
-		skip = irq_domain_qcom_handle_wakeup(chip->irq.parent_domain);
-		pr_info("MSM-GPIO: skip=%d\n", skip);
-		for (i = 0; skip && i < pctrl->soc->nwakeirq_map; i++) {
-			gpio = pctrl->soc->wakeirq_map[i].gpio;
-			set_bit(gpio, pctrl->skip_wake_irqs);
+		if (!chip->irq.parent_domain) {
+			/*
+			 * Vantage bring-up: PDC wakeup parent may not be
+			 * registered yet; fall back to the simple TLMM
+			 * GPIO IRQ domain instead of deferring forever.
+			 */
+			dev_warn(pctrl->dev,
+				 "wakeup-parent IRQ domain unavailable, using simple GPIO IRQ domain\n");
+		} else {
+			chip->irq.child_to_parent_hwirq = msm_gpio_wakeirq;
+			/*
+			 * Let's skip handling the GPIOs, if the parent irqchip
+			 * is handling the direct connect IRQ of the GPIO.
+			 */
+			skip = irq_domain_qcom_handle_wakeup(chip->irq.parent_domain);
+			for (i = 0; skip && i < pctrl->soc->nwakeirq_map; i++) {
+				gpio = pctrl->soc->wakeirq_map[i].gpio;
+				set_bit(gpio, pctrl->skip_wake_irqs);
+			}
 		}
-		pr_info("MSM-GPIO: wake irq map done\n");
 	}
 
 	girq = &chip->irq;
@@ -1508,10 +1508,7 @@ static int msm_gpio_init(struct msm_pinctrl *pctrl)
 	girq->parents[0] = pctrl->irq;
 	girq->init_valid_mask = msm_gpio_irq_init_valid_mask;
 
-add_chip:
-	pr_info("MSM-GPIO: before gpiochip_add_data\n");
 	ret = devm_gpiochip_add_data(pctrl->dev, &pctrl->chip, pctrl);
-	pr_info("MSM-GPIO: after gpiochip_add_data ret=%d\n", ret);
 	if (ret) {
 		dev_err(pctrl->dev, "Failed register gpiochip\n");
 		return ret;
@@ -1528,10 +1525,8 @@ add_chip:
 	 * utilize ACPI the driver has to call gpiochip_add_pin_range().
 	 */
 	if (!of_property_present(pctrl->dev->of_node, "gpio-ranges")) {
-		pr_info("MSM-GPIO: before add_pin_range\n");
 		ret = gpiochip_add_pin_range(&pctrl->chip,
 			dev_name(pctrl->dev), 0, 0, chip->ngpio);
-		pr_info("MSM-GPIO: after add_pin_range ret=%d\n", ret);
 		if (ret) {
 			dev_err(pctrl->dev, "Failed to add pin range\n");
 			return ret;
@@ -1650,15 +1645,12 @@ int msm_pinctrl_probe(struct platform_device *pdev,
 
 		pctrl->phys_base[0] = res->start;
 	}
-	pr_info("PINCTRL-MSMM: ioremap done\n");
 
 	msm_pinctrl_setup_pm_reset(pctrl);
-	pr_info("PINCTRL-MSMM: pm reset setup done\n");
 
 	pctrl->irq = platform_get_irq(pdev, 0);
 	if (pctrl->irq < 0)
 		return pctrl->irq;
-	pr_info("PINCTRL-MSMM: irq=%d\n", pctrl->irq);
 
 	pctrl->desc.owner = THIS_MODULE;
 	pctrl->desc.pctlops = &msm_pinctrl_ops;
@@ -1673,7 +1665,6 @@ int msm_pinctrl_probe(struct platform_device *pdev,
 	if (ret)
 		return dev_err_probe(&pdev->dev, ret,
 				     "Couldn't register pinctrl driver\n");
-	pr_info("PINCTRL-MSMM: pinctrl registered\n");
 
 	for (i = 0; i < soc_data->nfunctions; i++) {
 		func = &soc_data->functions[i];
@@ -1687,15 +1678,12 @@ int msm_pinctrl_probe(struct platform_device *pdev,
 	if (ret)
 		return dev_err_probe(&pdev->dev, ret,
 				     "Couldn't enable pinctrl driver\n");
-	pr_info("PINCTRL-MSMM: pinctrl enabled\n");
 
 	ret = msm_gpio_init(pctrl);
-	pr_info("PINCTRL-MSMM: gpio_init returned %d\n", ret);
 	if (ret)
 		return ret;
 
 	platform_set_drvdata(pdev, pctrl);
-	pr_info("PINCTRL-MSMM: probe complete\n");
 
 	dev_dbg(&pdev->dev, "Probed Qualcomm pinctrl driver\n");
 

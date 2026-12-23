@@ -16,8 +16,9 @@ integration is deferred until the bring-up is further along.
 > `init_boot_a` (Android 17 + SukiSU Nova) is never modified and is used
 > unchanged when the phone returns to Android. Both SMMUs (`15000000`
 > apps-smmu and `3da0000` GPU SMMU) are now enabled and hardware-verified
-> (11 IOMMU groups, display handoff SMR preserved); GPIO IRQ/touch and
-> display/GPU bring-up remain. Read `docs/STATUS.md` first.
+> (11 IOMMU groups, display handoff SMR preserved). The minimal GPIO IRQ
+> domain also works: `gpio-keys` and Goodix GT9916 touch probe with real
+> IRQs. Display/DRM/DPU/GPU bring-up is next. Read `docs/STATUS.md` first.
 
 ## Progress
 
@@ -30,8 +31,10 @@ On hardware:
 - [x] UFS enumerates all six LUNs; Android partitions are visible (nothing mounted/written)
 - [x] Molokai TLMM pinctrl binds and registers the GPIO chip (IRQ domain skipped for bring-up)
 - [x] SMMU enabled on hardware (apps + GPU SMMU, 11 IOMMU groups; handoff SMR preserved)
-- [ ] GPIO IRQ domain (keys/touch wait for it)
+- [x] GPIO IRQ domain + PDC wakeup parent with simple-domain fallback
+- [x] `gpio-keys` and Goodix GT9916 touch probe with working IRQs
 - [ ] DRM/DPU/GPU with SMMU/TBU + firmware
+- [ ] Touch input end-to-end under DRM/Android
 - [ ] Audio, camera, video, Wi-Fi/BT, charging UI
 - [ ] SukiSU Nova mainline root (deferred; stock Android 17 daily driver uses SukiSU Nova)
 
@@ -49,6 +52,7 @@ In the tree (clean-room built and hardware-tested for boot):
 - [x] Goodix GT9916 touchscreen (SPI4, supplies, reset/IRQ)
 - [x] `ARM64_FDT_HANDOFF`: Image embeds the board DTB (upstream binding)
 - [x] SMMU pinned/handoff support in `overlay/` (enabled at boot, hardware-verified)
+- [x] Minimal GPIO IRQ domain + Goodix touch / gpio-keys IRQs (hardware-verified)
 - [x] Zero-write embedded diagnostic init (`ZEROWRITE=1`, `/hr_init` + `rdinit=/hr_init`)
 - [x] initramfs with shell, panic marker and USB ACM console
 
