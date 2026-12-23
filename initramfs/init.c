@@ -19,6 +19,7 @@
 #include <sys/mount.h>
 #include <sys/reboot.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
@@ -135,6 +136,36 @@ static int use_usb_console(void)
 	return 0;
 }
 
+static void start_kmsg_mirror(void)
+{
+	int kfd, cfd;
+	pid_t pid;
+
+	kfd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
+	if (kfd < 0)
+		return;
+	cfd = open("/dev/ttyGS0", O_WRONLY);
+	if (cfd < 0) {
+		close(kfd);
+		return;
+	}
+	pid = fork();
+	if (pid != 0) {
+		close(kfd);
+		close(cfd);
+		return;
+	}
+	for (;;) {
+		char buf[1024];
+		ssize_t n = read(kfd, buf, sizeof(buf));
+
+		if (n > 0)
+			write(cfd, buf, n);
+		else
+			usleep(100000);
+	}
+}
+
 static int parse(char *line, char **argv)
 {
 	int argc = 0;
@@ -232,6 +263,26 @@ static int builtin(int argc, char **argv)
 		for (int i = 1; i < argc; i++)
 			printf("%s%s", i > 1 ? " " : "", argv[i]);
 		printf("\n");
+		return 1;
+	}
+	if (!strcmp(argv[0], "insmod")) {
+		int fd, ret;
+
+		if (argc < 2) {
+			printf("insmod: missing module path\n");
+			return 1;
+		}
+		fd = open(argv[1], O_RDONLY);
+		if (fd < 0) {
+			printf("insmod: %s: %s\n", argv[1], strerror(errno));
+			return 1;
+		}
+		ret = syscall(__NR_finit_module, fd, "", 0);
+		if (ret)
+			printf("insmod: %s: %s\n", argv[1], strerror(errno));
+		else
+			printf("insmod: loaded %s\n", argv[1]);
+		close(fd);
 		return 1;
 	}
 	if (!strcmp(argv[0], "ls")) {
@@ -475,6 +526,7 @@ int main(int argc, char **argv)
 			/* Shell is reachable: cancel the 60 s boot deadline. */
 			klog("HR usb: console ready, disarming panic_after\n");
 			disarm_panic_after();
+			start_kmsg_mirror();
 		} else {
 			klog("HR usb: console failed, panic_after stays armed\n");
 			printf("init: USB console failed, panic_after stays armed\n");

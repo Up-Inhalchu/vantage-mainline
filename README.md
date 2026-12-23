@@ -24,7 +24,7 @@ On hardware:
 - [x] Molokai TLMM pinctrl binds and registers the GPIO chip
 - [ ] SMMU handoff (QSMMU v500 / TBU); currently `initcall_blacklist=arm_smmu_init`
 - [ ] GPIO IRQ domain (keys/touch wait for it)
-- [ ] KernelSU v3.3.2 LKM load (mainline export patch pending)
+- [ ] SukiSU Nova v3.0.0 on mainline 7.4 (stock Android 17 daily baseline uses SukiSU Nova)
 
 In the tree (built and clean-room verified, see below):
 
@@ -151,7 +151,8 @@ Nothing is flashed by default:
 Boots the image, waits for Android, pulls `/sys/fs/pstore` and prints the
 mainline log. `docs/BOOT_TEST.md` covers the images, the `init_boot`
 workflow and rollback; `fw_vantage/init_boot_ksu.img` is the stock
-rollback image.
+rooted rollback image and `fw_vantage/init_boot_working_20261223.img`
+is the current SukiSU Nova-patched stock Android 17 baseline.
 
 ## Tools
 
@@ -196,5 +197,11 @@ docs/GPU.md       GPU stack (msm + Freedreno + Turnip)
 - Kernel images never touch `userdata` / `metadata`.
 - Tests use `fastboot boot` (no write) by default.
 - The only partition written during bring-up is `init_boot`, and
-  `fw_vantage/init_boot_ksu.img` restores it.
-- The phone is on stock Android + KernelSU; userdata has not been touched.
+  `fw_vantage/init_boot_ksu.img` / `fw_vantage/init_boot_working_20261223.img`
+  restore known-good states.
+- Before writing `init_boot` again, keep a verified offline/UFS-programmer
+  recovery path: the 2026-12-15 incident corrupted other partitions, not
+  `init_boot`; data was preserved by aligning the partition table offline.
+- The phone runs stock Android 17 (`A171SWVH.21-16-16-2`) + **SukiSU Nova
+  v3.0.0**; userdata is intact. Root policy is SukiSU Nova (the standard
+  KernelSU v3.3.2 LKM path is dropped because it fails to boot the phone).

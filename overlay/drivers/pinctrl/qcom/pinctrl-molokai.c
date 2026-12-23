@@ -1715,7 +1715,7 @@ static int __init molokai_tlmm_init(void)
 {
 	return platform_driver_register(&molokai_tlmm_driver);
 }
-arch_initcall(molokai_tlmm_init);
+module_init(molokai_tlmm_init);
 
 static void __exit molokai_tlmm_exit(void)
 {

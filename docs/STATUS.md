@@ -1,11 +1,14 @@
 # Project status
 
-Last updated: 2026-12-15 (hardware bring-up; shell reached).
+Last updated: 2026-12-23 (stock Android 17 + SukiSU Nova; mainline 7.4 final upgrade in progress).
 
-## Current hardware state (2026-12-15)
+## Current hardware state (2026-12-23)
 
-- 7.4-rc7 + PRJC/PDS boots through `fastboot boot` and reaches the
-  initramfs `vantage#` shell.
+- Daily driver: stock Android 17 (`A171SWVH.21-16-16-2`) + SukiSU Nova
+  v3.0.0, data intact. The current `init_boot` is backed up as
+  `fw_vantage/init_boot_working_20261223.img`.
+- Mainline target moved from 7.4-rc7 to Linux **v7.4 final**; 7.4-rc7 +
+  PRJC/PDS had reached the initramfs `vantage#` shell.
 - USB ACM console works on the host as `/dev/ttyACM0` (`1d6b:0104`);
   the initramfs configures the gadget in peripheral mode.
 - The simple-framebuffer console is active on the phone screen
@@ -20,8 +23,14 @@ Last updated: 2026-12-15 (hardware bring-up; shell reached).
   Without that workaround, programming S2CR index 11 aborts; the vendor
   `moto-kernel` tree contains the QSMMU v500/TBU implementation that
   needs to be ported.
-- The 7.4 KernelSU v3.3.2 LKM builds, but mainline does not export all
-  symbols it needs; it is not loaded yet.
+- Root policy is **SukiSU Nova v3.0.0** (`com.sukisu.nova`, bundled
+  mode). Mainline 7.4 integration is pending. The standard KernelSU
+  v3.3.2 LKM path is dropped because it fails to boot the phone.
+- The 2026-12-15 black-screen incident was traced to other corrupted
+  partitions, not `init_boot`; the phone was recovered by offline
+  partition-table-aligned flashing and userdata stayed intact. Keep the
+  offline UFS/partition-table recovery path ready before any further
+  `init_boot` writes.
 
 ## Where the kernel comes from
 
@@ -121,8 +130,10 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
 3. **Touch** - SPI4 pin states are now molokai-correct (gpio48-51,
    `qup1_se4`); the controller still needs the GPIO IRQ domain and the
    reset/IRQ polarity check.
-4. **KernelSU LKM** - `kernelsu.ko` builds, but 64 symbols are not
-   exported by mainline; either export them or add a small loader path.
+4. **SukiSU Nova on mainline 7.4** - the stock Android 17 daily baseline
+   uses SukiSU Nova v3.0.0 (bundled init_boot + kernelsu.ko); build and
+   integrate the matching SukiSU Nova module/ksuinit for mainline 7.4.
+   Standard KernelSU v3.3.2 LKM is dropped (it fails to boot the phone).
 5. **UFS MCQ** - the DT has no MCQ resources, so the driver falls back to
    legacy mode. UFS and all partitions work; MCQ can be added later.
 6. **Display/GPU** - simple-framebuffer works; DRM/DPU/GPU need the SMMU
@@ -136,7 +147,8 @@ Read `docs/BOOT_TEST.md` before using them; `init_boot_ksu.img` in
    `initcall_blacklist=arm_smmu_init`.
 2. Restore the GPIO IRQ domain now that the SPI4 pin states are correct;
    test `gpio-keys` and Goodix.
-3. Load the KernelSU v3.3.2 LKM (export patch + `finit_module` in init).
+3. Build and integrate SukiSU Nova v3.0.0 for mainline 7.4 (bundled
+   init_boot + kernelsu.ko) and verify with the SukiSU Nova manager.
 4. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.
 5. Then GPU firmware + DRM/panel bring-up.
 
