@@ -1336,7 +1336,7 @@ CONFIG_MEMTEST=y
 
 # Bring-up self-recovery image: ignore the bootloader command line so the
 # dead-man switch and panic-on-oops are guaranteed to be active.
-CONFIG_CMDLINE="console=ttynull console=tty0 fbcon=map:0 qcom_geni_serial.con_enabled=0 hr.usb=1 initcall_blacklist=arm_smmu_init panic=10 panic_after=60 pstore.compress=none pstore.kmsg_bytes=131072 printk.devkmsg=on firmware_class.path=/vendor/firmware_mnt/image"
+CONFIG_CMDLINE="console=ttynull console=tty0 fbcon=map:0 qcom_geni_serial.con_enabled=0 hr.usb=1 panic=10 panic_after=60 pstore.compress=none pstore.kmsg_bytes=131072 printk.devkmsg=on firmware_class.path=/vendor/firmware_mnt/image"
 CONFIG_CMDLINE_FORCE=y
 CONFIG_PANIC_ON_OOPS=y
 CONFIG_PANIC_TIMEOUT=10

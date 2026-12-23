@@ -33,12 +33,15 @@ hardware boot verified; SukiSU Nova mainline deferred).
   `gpio-keys` and Goodix touch still defer because of the missing GPIO IRQ
   domain. The later minimal-IRQ test registered `gpio-keys` and UFS but
   rebooted after ~16.5 s; cause not isolated.
-- SMMU pinned/handoff support (`qcom,handoff-smrs`, pinned SMR/S2CR and
-  context-bank reservation) is compiled into `overlay/drivers/iommu/arm/arm-smmu/`,
-  but the SMMU is still bypassed at boot with `initcall_blacklist=arm_smmu_init`.
-  Without that workaround, programming S2CR index 11 aborts; the vendor
-  `moto-kernel` tree contains the QSMMU v500/TBU implementation that still
-  needs porting/validation.
+- **SMMU is enabled and hardware-verified (2026-12-24)**: both `15000000`
+  apps-smmu and `3da0000` GPU SMMU probe with `qcom,handoff-smrs` SMR idx 2
+  (sid 0x800 mask 0x2 cb 2) preserved, 11 IOMMU groups are created, and
+  UFS/crypto/USB/QUP attach to translated domains. The previous S2CR index 11
+  external abort was caused by `qupv3_4`/`gpi_dma4` being left enabled in
+  the upstream Kaanapali DTS with stream IDs 0x523/0x536 that the stock
+  board DTS does not use; disabling both fixed it. Vendor QSMMU v500/TBU
+  debug/actlr/3-level-table support is still to be ported/validated for
+  full GPU/DPU use.
 - The 2026-12-15 black-screen incident was traced to other corrupted
   partitions, not `init_boot`; the phone was recovered by offline
   partition-table-aligned flashing and userdata stayed intact. Keep the
@@ -69,6 +72,9 @@ Observed on 2026-12-24:
   gpiochip_add_data ret=0`, dwc3 deferred-probe timeout followed by the ACM
   gadget, UFS SCSI LUNs, and Goodix still deferred for IRQ.
 - Shell `reboot` returned to stock Android 17; data intact.
+- SMMU-enabled retest: `smmu.0x0000000015000000` and
+  `smmu.0x0000000003da0000` both present in `/sys/class/iommu`, 11 IOMMU
+  groups, UFS attached through the SMMU, USB ACM shell reached in ~2 s.
 
 ## Where the kernel comes from
 
@@ -127,7 +133,9 @@ Kernel side:
   `__handoff_dtb_start/end`) and boots it over the vendor tree when the
   compatible matches, keeping the bootloader memory map/reservations/initrd.
 - SMMU: pinned SMR/S2CR and `qcom,handoff-smrs` context-bank handoff in
-  `arm-smmu.c` with noisy diagnostics removed; still blacklisted at boot.
+  `arm-smmu.c` with noisy diagnostics removed; enabled and hardware-verified.
+  `qupv3_4`/`gpi_dma4` are disabled because those QUP4 stream IDs are not
+  present on the stock vantage board.
 - Charging/USB-C: `pmic-glink` + `typec` built in, device tree connector
   and `qcom,kaanapali-pmic-glink` node present (needs SoCCP firmware).
 - Device tree: `kaanapali-motorola-vantage.dts` on top of `kaanapali.dtsi`,
@@ -145,10 +153,9 @@ User space / tools:
 
 ## Known blockers
 
-1. **SMMU / QSMMU v500 handoff** - pinned/handoff code is compiled in but
-   `initcall_blacklist=arm_smmu_init` is still required. Without it S2CR
-   index 11 aborts; the vendor `moto-kernel` QSMMU v500/TBU implementation
-   still needs porting/validation.
+1. **QSMMU v500/TBU advanced support** - SMMUs are enabled and basic
+   translation works; vendor QSMMU v500/TBU halt/actlr/3-level-table and
+   GPU/DPU integration still need porting/validation.
 2. **GPIO IRQ domain** - the committed no-IRQ workaround registers the GPIO
    chip only. The minimal-IRQ test rebooted after ~16.5 s (cause unknown);
    `gpio-keys` and Goodix touch need the IRQ path finalized.
@@ -167,8 +174,8 @@ User space / tools:
 
 ## Next actions
 
-1. Port/validate the QSMMU v500/TBU handoff from `moto-kernel` and retest
-   with the zero-write image without `initcall_blacklist=arm_smmu_init`.
+1. Continue QSMMU v500/TBU advanced support (actlr/TBU/3-level tables) and
+   bring up DRM/DPU/GPU with firmware.
 2. Resolve the GPIO IRQ domain (no-IRQ vs minimal-IRQ reboot cause); test
    `gpio-keys` and Goodix via zero-write boot.
 3. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.

@@ -1124,3 +1124,11 @@
 &apps_smmu {
 	qcom,handoff-smrs = <0x800 0x2>;
 };
+
+&gpi_dma4 {
+	status = "disabled";
+};
+
+&qupv3_4 {
+	status = "disabled";
+};

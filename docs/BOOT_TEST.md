@@ -140,7 +140,7 @@ lost when an image is started with `fastboot boot`:
 
 ```
 console=ttynull console=tty0 fbcon=map:0 qcom_geni_serial.con_enabled=0
-hr.usb=1 initcall_blacklist=arm_smmu_init panic=10 panic_after=60
+hr.usb=1 panic=10 panic_after=60
 pstore.compress=none pstore.kmsg_bytes=131072 printk.devkmsg=on
 firmware_class.path=/vendor/firmware_mnt/image
 ```

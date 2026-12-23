@@ -14,9 +14,10 @@ integration is deferred until the bring-up is further along.
 > a **zero-partition-write** test flow: `/hr_init` is embedded in the kernel
 > built-in initramfs and selected with `rdinit=/hr_init`; the stock
 > `init_boot_a` (Android 17 + SukiSU Nova) is never modified and is used
-> unchanged when the phone returns to Android. The SMMU is still bypassed
-> with `initcall_blacklist=arm_smmu_init`; GPIO IRQ/touch and display/GPU
-> bring-up remain. Read `docs/STATUS.md` first.
+> unchanged when the phone returns to Android. Both SMMUs (`15000000`
+> apps-smmu and `3da0000` GPU SMMU) are now enabled and hardware-verified
+> (11 IOMMU groups, display handoff SMR preserved); GPIO IRQ/touch and
+> display/GPU bring-up remain. Read `docs/STATUS.md` first.
 
 ## Progress
 
@@ -28,8 +29,9 @@ On hardware:
 - [x] USB ACM console (`hr.usb=1`, `/dev/ttyACM0`) and framebuffer console (`console=tty0`)
 - [x] UFS enumerates all six LUNs; Android partitions are visible (nothing mounted/written)
 - [x] Molokai TLMM pinctrl binds and registers the GPIO chip (IRQ domain skipped for bring-up)
-- [ ] SMMU handoff validated (QSMMU v500 / TBU); currently `initcall_blacklist=arm_smmu_init`
+- [x] SMMU enabled on hardware (apps + GPU SMMU, 11 IOMMU groups; handoff SMR preserved)
 - [ ] GPIO IRQ domain (keys/touch wait for it)
+- [ ] DRM/DPU/GPU with SMMU/TBU + firmware
 - [ ] Audio, camera, video, Wi-Fi/BT, charging UI
 - [ ] SukiSU Nova mainline root (deferred; stock Android 17 daily driver uses SukiSU Nova)
 
@@ -46,7 +48,7 @@ In the tree (clean-room built and hardware-tested for boot):
 - [x] BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes) + DSI1
 - [x] Goodix GT9916 touchscreen (SPI4, supplies, reset/IRQ)
 - [x] `ARM64_FDT_HANDOFF`: Image embeds the board DTB (upstream binding)
-- [x] SMMU pinned/handoff support in `overlay/` (still blacklisted at boot)
+- [x] SMMU pinned/handoff support in `overlay/` (enabled at boot, hardware-verified)
 - [x] Zero-write embedded diagnostic init (`ZEROWRITE=1`, `/hr_init` + `rdinit=/hr_init`)
 - [x] initramfs with shell, panic marker and USB ACM console
 
