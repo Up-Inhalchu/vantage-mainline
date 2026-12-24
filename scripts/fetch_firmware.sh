@@ -13,9 +13,15 @@ if [ "${1:-}" = "--from-device" ]; then
 	OUT=${2:-$PWD/firmware}
 	ADB=${ADB:-adb}
 	mkdir -p "$OUT"
-	echo "== pulling firmware from the running device =="
+	echo "== pulling firmware from the running device (OEM-signed copies) =="
 	for f in gen80900_gmu.bin gen80900_sqe.fw gen80900_aqe.fw gen80900_zap.mbn; do
-		$ADB pull "/vendor/firmware/$f" "$OUT/$f" && echo "  $f"
+		# /vendor/firmware carries a test-signed zap shader that the
+		# production TZ rejects (PAS init returns -EINVAL). The modem
+		# firmware_mnt mount has the OEM-signed copy Android uses.
+		if $ADB pull "/vendor/firmware_mnt/image/$f" "$OUT/$f" 2>/dev/null ||
+		   $ADB pull "/vendor/firmware/$f" "$OUT/$f"; then
+			echo "  $f"
+		fi
 	done
 	ls -la "$OUT"
 	exit 0
@@ -44,11 +50,13 @@ echo "== copying firmware =="
 tmp=$(mktemp -d)
 trap 'rm -rf "$WORK" "$tmp"' EXIT
 
-# Walk the EROFS tree for the wanted names.
+# Walk the EROFS tree for the wanted names. Prefer the OEM-signed
+# firmware_mnt/image copy of the zap shader over the test-signed
+# /vendor/firmware copy, which the production TZ rejects.
 find_in_vendor() {
 	local name=$1
 	local dirs
-	for d in /firmware /vendor/firmware /vendor/firmware_mnt/image /vendor/etc/firmware; do
+	for d in /vendor/firmware_mnt/image /firmware /vendor/firmware /vendor/etc/firmware; do
 		if python3 "$HERE/scripts/erofs_extract.py" extract "$WORK/vendor.img" "$d/$name" \
 			"$OUT/$name" 2>/dev/null; then
 			echo "  found $d/$name"

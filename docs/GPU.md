@@ -62,6 +62,14 @@ The mainline adreno driver asks for `gen80900_gmu.bin`, `gen80900_sqe.fw`,
 `a8xx_catalog.c`). `scripts/build.sh` embeds them automatically with
 `ZEROWRITE=1` from `../fw_vantage/firmware` (or `GPU_FW_DIR`).
 
+**Use the OEM-signed zap shader**: the stock system has two copies of
+`gen80900_zap.mbn`. `/vendor/firmware/gen80900_zap.mbn` is test-signed and
+the production TZ rejects it during PAS init (`adreno 3d00000.gpu: error
+-22 initializing firmware gen80900_zap.mbn`; hypervisor log `pil_init_image_to_tz
+[300045]`). The copy Android actually loads is
+`/vendor/firmware_mnt/image/gen80900_zap.mbn` (OEM-signed). `fetch_firmware.sh
+--from-device` now pulls from `firmware_mnt/image` first.
+
 Status (2026-12-24): the first GPU probe reached `Loaded GMU firmware
 v5.3.25` but then timed out on `HFI_H2F_MSG_GX_BW_PERF_VOTE` and `GMU OOB
 set GPU_SET`. Root cause: Molokai's command DB lists `gmxc.lvl` with no
