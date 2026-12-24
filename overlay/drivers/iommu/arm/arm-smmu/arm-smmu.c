@@ -666,8 +666,31 @@ static int arm_smmu_alloc_context_bank(struct arm_smmu_domain *smmu_domain,
 				       struct arm_smmu_device *smmu,
 				       struct device *dev, unsigned int start)
 {
+	struct arm_smmu_master_cfg *cfg;
+	struct iommu_fwspec *fwspec;
+	int i, idx;
+
 	if (smmu->impl && smmu->impl->alloc_context_bank)
 		return smmu->impl->alloc_context_bank(smmu_domain, smmu, dev, start);
+
+	/*
+	 * A firmware-handoff stream is pinned to the context bank the
+	 * bootloader programmed in its S2CR.  The first Linux paging domain
+	 * attached to that stream must take over that same bank, so that the
+	 * pinned S2CR starts translating through our page tables.
+	 */
+	if (smmu->smrs) {
+		cfg = dev_iommu_priv_get(dev);
+		fwspec = dev_iommu_fwspec_get(dev);
+		if (cfg && fwspec) {
+			for_each_cfg_sme(cfg, fwspec, i, idx) {
+				if (idx < 0 || idx >= smmu->num_mapping_groups)
+					continue;
+				if (smmu->smrs[idx].pinned)
+					return smmu->s2crs[idx].cbndx;
+			}
+		}
+	}
 
 	return __arm_smmu_alloc_bitmap(smmu->context_map, start, smmu->num_context_banks);
 }
@@ -1075,6 +1098,12 @@ static bool arm_smmu_free_sme(struct arm_smmu_device *smmu, int idx)
 {
 	if (--smmu->s2crs[idx].count)
 		return false;
+
+	/* Keep the bootloader stream mapping and its reserved bank intact. */
+	if (smmu->smrs && smmu->smrs[idx].pinned) {
+		smmu->s2crs[idx].group = NULL;
+		return false;
+	}
 
 	smmu->s2crs[idx] = s2cr_init_val;
 	if (smmu->smrs)
