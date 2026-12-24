@@ -8,20 +8,21 @@ Goal: Linux **7.4 final** + CachyOS **PRJC/PDS** scheduler, booting on this
 phone. Mainline currently runs **without KSU**; SukiSU Nova mainline
 integration is deferred until the bring-up is further along.
 
-> **STATUS: Linux 7.4 final boots on hardware to an initramfs shell.**
+> **STATUS: Linux 7.4 final boots on hardware to an initramfs shell and
+> DRM/DSI/fbcon display is working.**
 > 7.4 final + PRJC/PDS reaches `vantage#` over USB ACM (`/dev/ttyACM0`)
-> with the framebuffer console and all six UFS LUNs visible. It boots via
-> a **zero-partition-write** test flow: `/hr_init` is embedded in the kernel
+> with all six UFS LUNs visible. A clean build with default fbdev/fbcon
+> brings up msm DRM on DSI1 (`card1-DSI-1` enabled, `fb0` = `msmdrmfb`,
+> `fbcon` registered, `msm_mdss`/`dsi_isr` interrupts active) and completes
+> the Adreno 829 GPU firmware/hardware init. It boots via a
+> **zero-partition-write** test flow: `/hr_init` is embedded in the kernel
 > built-in initramfs and selected with `rdinit=/hr_init`; the stock
 > `init_boot_a` (Android 17 + SukiSU Nova) is never modified and is used
 > unchanged when the phone returns to Android. Both SMMUs (`15000000`
-> apps-smmu and `3da0000` GPU SMMU) are now enabled and hardware-verified
-> (11 IOMMU groups, display handoff SMR preserved). The minimal GPIO IRQ
-> domain also works: `gpio-keys` and Goodix GT9916 touch probe with real
-> IRQs. The DSI PHY digital-top fix, Adreno GMxC->MX fallback, DSI1 supplies
-> and embedded `gen80900_*` firmware are built into the latest zero-write
-> image; display/DRM/DPU/GPU hardware verification is next. Read
-> `docs/STATUS.md` first.
+> apps-smmu and `3da0000` GPU SMMU) are enabled and hardware-verified
+> (11 IOMMU groups, display handoff SMR preserved and its pinned CB2 reused
+> by the DRM domain). The minimal GPIO IRQ domain also works: `gpio-keys`
+> and Goodix GT9916 touch probe with real IRQs. Read `docs/STATUS.md` first.
 
 ## Progress
 
@@ -32,11 +33,11 @@ On hardware:
 - [x] Zero-partition-write boot flow with stock `init_boot_a` untouched
 - [x] USB ACM console (`hr.usb=1`, `/dev/ttyACM0`) and framebuffer console (`console=tty0`)
 - [x] UFS enumerates all six LUNs; Android partitions are visible (nothing mounted/written)
-- [x] Molokai TLMM pinctrl binds and registers the GPIO chip (IRQ domain skipped for bring-up)
-- [x] SMMU enabled on hardware (apps + GPU SMMU, 11 IOMMU groups; handoff SMR preserved)
+- [x] Molokai TLMM pinctrl binds and registers the GPIO chip + IRQ domain (PDC fallback)
+- [x] SMMU enabled on hardware (apps + GPU SMMU, 11 IOMMU groups; handoff pinned CB2 reused by DRM domain)
 - [x] GPIO IRQ domain + PDC wakeup parent with simple-domain fallback
 - [x] `gpio-keys` and Goodix GT9916 touch probe with working IRQs
-- [ ] DRM/DPU/GPU with SMMU/TBU + firmware
+- [x] DRM/DPU/DSI1/panel/fbdev/fbcon + Adreno 829 GPU firmware init (hardware-verified)
 - [ ] Touch input end-to-end under DRM/Android
 - [ ] Audio, camera, video, Wi-Fi/BT, charging UI
 - [ ] SukiSU Nova mainline root (deferred; stock Android 17 daily driver uses SukiSU Nova)
@@ -54,7 +55,7 @@ In the tree (clean-room built and hardware-tested for boot):
 - [x] BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes) + DSI1
 - [x] Goodix GT9916 touchscreen (SPI4, supplies, reset/IRQ)
 - [x] `ARM64_FDT_HANDOFF`: Image embeds the board DTB (upstream binding)
-- [x] SMMU pinned/handoff support in `overlay/` (enabled at boot, hardware-verified)
+- [x] SMMU pinned/handoff support in `overlay/` (enabled at boot, pinned CB2 reused by display domain)
 - [x] Minimal GPIO IRQ domain + Goodix touch / gpio-keys IRQs (hardware-verified)
 - [x] Zero-write embedded diagnostic init (`ZEROWRITE=1`, `/hr_init` + `rdinit=/hr_init`)
 - [x] Display/GPU bring-up fixes backported and built: DSI PHY digital-top power, GMxC->MX fallback, DSI1 supplies, embedded `gen80900_*` firmware
@@ -183,7 +184,7 @@ DRM + panel, pstore, PRJC/PDS).
 
 The repository is self-contained: starting from the untouched
 `linux-7.4.tar.xz`, a clean build succeeds and `scripts/verify.sh` reports
-**175 enabled DT nodes, 0 without a driver**.
+**174 enabled DT nodes, 0 without a driver**.
 
 ### Moving to a newer base
 

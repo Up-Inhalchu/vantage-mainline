@@ -1,7 +1,8 @@
 # Project status
 
 Last updated: 2026-12-24 (Linux 7.4 final + PRJC/PDS, no KSU; zero-write
-hardware boot verified; SukiSU Nova mainline deferred).
+hardware boot + DRM/DSI/fbdev/fbcon + Adreno 829 verified; SukiSU Nova
+mainline deferred).
 
 ## Current state
 
@@ -12,10 +13,13 @@ hardware boot verified; SukiSU Nova mainline deferred).
 - Mainline target: **Linux v7.4 final** (`tag v7.4`, commit
   `87b69755cfd30f028f8f8822a7f1ea88036f7d88`, official tarball
   `linux-7.4.tar.xz`) + CachyOS PRJC/PDS.
-- **Hardware boot verified (2026-12-24)**: 7.4 final + PRJC/PDS, built
-  without KSU, reaches the initramfs `vantage#` shell over USB ACM
-  (`/dev/ttyACM0`) with the simple-framebuffer console and all six UFS LUNs
-  visible. The phone was returned to stock Android afterwards.
+- **Hardware boot + display verified (2026-12-24)**: 7.4 final + PRJC/PDS,
+  built without KSU, reaches the initramfs `vantage#` shell over USB ACM
+  (`/dev/ttyACM0`) with all six UFS LUNs visible. A clean-room build with
+  default fbdev/fbcon brings up msm DRM on DSI1: `card1-DSI-1` is
+  `enabled`, `fb0` is `msmdrmfb`, `fbcon` is registered, DSI command
+  transfers complete (`SETCRTC done`) and `msm_mdss`/`dsi_isr` interrupts
+  are active. The phone was returned to stock Android afterwards.
 - Boot test was **zero-partition-write**: `/hr_init` + `/init.sh` are
   embedded in the kernel built-in initramfs, `rdinit=/hr_init` is appended to
   the compiled command line, and only `fastboot boot` is used. Stock
@@ -39,10 +43,10 @@ hardware boot verified; SukiSU Nova mainline deferred).
   16.5 s reboot did not reproduce. Touch IRQ counts are high during probe
   (~4.4k) but the system stays stable; end-to-end touch input still needs
   DRM/Android userspace validation.
-- **Display + GPU probe fixes built (2026-12-24, hardware test pending)**:
-  the board DTS now enables `&mdss`, `&mdss_dsi1` and `&mdss_dsi1_phy`
+- **Display, DRM, fbdev/fbcon and Adreno 829 verified (2026-12-24)**:
+  the board DTS enables `&mdss`, `&mdss_dsi1` and `&mdss_dsi1_phy`
   with the stock DTB supplies `vdda` (`vreg_l2f_1p2`) and `vdds`
-  (`vreg_l2i_0p9`). Two upstream fixes are backported in `overlay/`:
+  (`vreg_l2i_0p9`). Fixes in `overlay/`:
   - `drm/msm/dsi/phy`: power the PHY digital top (`DIGTOP_PWRDN_B`)
     together with the 7nm PLL bias, so the first PLL prepare from clock
     reparenting can lock. Fixes `DSI PLL(1) lock failed,
@@ -52,16 +56,32 @@ hardware boot verified; SukiSU Nova mainline deferred).
     absent and fall back to `mx.lvl` for GX votes. Fixes the Adreno 829
     GMU hang on the first `HFI_H2F_MSG_GX_BW_PERF_VOTE`, followed by the
     `GMU OOB set GPU_SET` timeout.
-  `scripts/build.sh` with `ZEROWRITE=1` now also embeds the four
-  `gen80900_*` firmware files from `fw_vantage/firmware` (override with
-  `GPU_FW_DIR`) into the built-in initramfs. The clean-room build passes
-  `scripts/verify.sh` (174 enabled DT nodes, 0 without a built-in driver);
-  the new image is ready for a zero-write `fastboot boot` test. The phone
-  remains on stock Android 17 + SukiSU Nova, untouched.
+  - `iommu/arm-smmu`: `qcom,handoff-smrs` pins the display stream's S2CR
+    to bootloader CB2. Linux previously allocated a different CB for the
+    DRM domain, so CB2 stayed disabled without Linux page tables and the
+    first DSI command DMA (`REG_DSI_TRIG_DMA`) stalled the system.
+    `arm_smmu_alloc_context_bank()` now reuses the pinned handoff CB for
+    its matching stream and `arm_smmu_free_sme()` preserves the pinned
+    mapping. This fixes the modeset/DSI hang.
+  `scripts/build.sh` with `ZEROWRITE=1` also embeds the four
+  `gen80900_*` firmware files from `../fw_vantage/firmware` (override with
+  `GPU_FW_DIR`; use the OEM-signed `firmware_mnt/image/gen80900_zap.mbn`,
+  see `docs/GPU.md`) into the built-in initramfs. A clean-room build passes
+  `scripts/verify.sh` (174 enabled DT nodes, 0 without a built-in driver)
+  and a zero-write boot with default fbdev/fbcon reaches `/hr_init` with
+  `card1-DSI-1=enabled`, `fb0=msmdrmfb`, `fbcon` registered and active
+  `msm_mdss`/`dsi_isr` interrupts. A few boot-time `Unhandled context
+  fault` messages remain for the bootloader framebuffer IOVAs while the
+  default DMA domain owns CB2 before the DRM domain takes over; they are
+  handled and do not block boot, but should be cleaned up. Android
+  userspace/touch end-to-end validation is still pending. The phone
+  remains on stock Android 17 + SukiSU Nova, untouched until testing.
 - **SMMU is enabled and hardware-verified (2026-12-24)**: both `15000000`
   apps-smmu and `3da0000` GPU SMMU probe with `qcom,handoff-smrs` SMR idx 2
   (sid 0x800 mask 0x2 cb 2) preserved, 11 IOMMU groups are created, and
-  UFS/crypto/USB/QUP attach to translated domains. The previous S2CR index 11
+  UFS/crypto/USB/QUP attach to translated domains. The pinned CB2 is now
+  reused by the display IOMMU domain instead of leaving the pinned S2CR
+  pointed at an unused/disabled bank. The previous S2CR index 11
   external abort was caused by `qupv3_4`/`gpi_dma4` being left enabled in
   the upstream Kaanapali DTS with stream IDs 0x523/0x536 that the stock
   board DTS does not use; disabling both fixed it. Vendor QSMMU v500/TBU
@@ -131,7 +151,7 @@ kernelrelease:    7.4.0-halcyon_rain-aarch64-r1
 ```
 
 `scripts/verify.sh` checks the Image, release, board DTB, built-in driver
-coverage and board/PRJC options. The bring-up DTB has 175 enabled DT nodes
+coverage and board/PRJC options. The bring-up DTB has 174 enabled DT nodes
 with a compatible driver and 0 without a built-in driver.
 
 ## Built and compiled
@@ -149,7 +169,8 @@ Kernel side:
   `kaanapali_protect`, GMU RSC bitmask, GPU + GMU device tree nodes and the
   14-point GPU OPP table.
 - Display: BOE ILI97680A panel driver (`drm/panel`, DSC 1.2, 5 modes),
-  Kaanapali DSI1 controller/PHY, simple-framebuffer passthrough.
+  Kaanapali DSI1 controller/PHY, msm DRM/DPU fbdev+fbcon (hardware-verified),
+  simple-framebuffer handoff for early boot.
 - Touch/GPIO: Goodix Berlin GT9916 on SPI4 (`goodix_berlin_spi`), reset on
   TLMM 161, IRQ on TLMM 55, supplies L4B/L14B added to the PM8550 regulator
   container. `pinctrl-msm` uses the PDC wakeup parent when present with a
@@ -159,9 +180,9 @@ Kernel side:
   `__handoff_dtb_start/end`) and boots it over the vendor tree when the
   compatible matches, keeping the bootloader memory map/reservations/initrd.
 - SMMU: pinned SMR/S2CR and `qcom,handoff-smrs` context-bank handoff in
-  `arm-smmu.c` with noisy diagnostics removed; enabled and hardware-verified.
-  `qupv3_4`/`gpi_dma4` are disabled because those QUP4 stream IDs are not
-  present on the stock vantage board.
+  `arm-smmu.c`, including pinned CB reuse by the display domain; enabled and
+  hardware-verified. `qupv3_4`/`gpi_dma4` are disabled because those QUP4
+  stream IDs are not present on the stock vantage board.
 - Charging/USB-C: `pmic-glink` + `typec` built in, device tree connector
   and `qcom,kaanapali-pmic-glink` node present (needs SoCCP firmware).
 - Device tree: `kaanapali-motorola-vantage.dts` on top of `kaanapali.dtsi`,
@@ -179,20 +200,21 @@ User space / tools:
 
 ## Known blockers
 
-1. **QSMMU v500/TBU advanced support** - SMMUs are enabled and basic
-   translation works; vendor QSMMU v500/TBU halt/actlr/3-level-table and
-   GPU/DPU integration still need porting/validation.
-2. **Display/DRM/DPU/GPU** - simple-framebuffer works; the DSI PHY PLL,
-   GMU GMxC fallback, DSI supplies and embedded firmware fixes are built
-   into the latest zero-write image and await hardware verification.
-   Remaining QSMMU v500/TBU pieces may still be needed for full GPU/DPU
-   operation.
+1. **QSMMU v500/TBU advanced support** - SMMUs are enabled, basic
+   translation works and DRM/DSI/fbcon is up; vendor QSMMU v500/TBU
+   halt/actlr/3-level-table/ATOS and full GPU/DPU tuning still need
+   porting/validation.
+2. **Boot-display handoff noise** - before the DRM domain takes over CB2,
+   the default DMA domain owns the pinned bank and a few CB2 context faults
+   are logged for the bootloader framebuffer IOVAs. They are handled and
+   do not block boot, but should be eliminated or deferred cleanly.
 3. **Touch end-to-end** - Goodix GT9916 probes and gets its IRQ; input event
-   validation needs the DRM/panel path and Android userspace.
+   validation under DRM and Android userspace is still pending.
 4. **UFS MCQ** - the DT has no MCQ resources, so the driver falls back to
    legacy mode. UFS and all partitions work; MCQ can be added later.
-5. **Audio, Wi-Fi/BT, charging UI** - not started; many components need
-   the LPASS/ADSP/SPSS remoteprocs and pmic-glink.
+5. **Android userspace / audio / Wi-Fi/BT / charging UI** - mainline boots to
+   the diagnostic initramfs, not Android yet; many components need the
+   LPASS/ADSP/SPSS remoteprocs, pmic-glink and userspace validation.
 6. **SukiSU Nova on mainline** - deferred. The temporary built-in
    `CONFIG_KSU=y` integration failed before init on hardware; mainline
    defaults to no KSU. Stock Android 17 daily still uses SukiSU Nova bundled
@@ -200,13 +222,13 @@ User space / tools:
 
 ## Next actions
 
-1. Zero-write `fastboot boot` test of the rebuilt image: verify no DSI
-   PLL lock failures/warnings, `/dev/dri/card0` with msm DRM, panel up
-   and Adreno 829 GPU init completing without GMU timeouts.
-2. Continue QSMMU v500/TBU advanced support if needed for GPU/DPU; then
-   validate touch input end-to-end under DRM and Android userspace.
-3. Use the init shell to inspect UFS/GPT read-only; do not mount userdata.
-4. Then UFS MCQ, audio, Wi-Fi/BT, charging UI.
+1. Validate touch input end-to-end under the working DRM/fbcon path and
+   Android userspace; clean up the early boot-display handoff fault noise.
+2. Continue QSMMU v500/TBU advanced support for full GPU/DPU tuning.
+3. Implement UFS MCQ; then bring up audio, Wi-Fi/BT and charging UI
+   (LPASS/ADSP/SPSS remoteprocs, pmic-glink).
+4. Move from the diagnostic initramfs toward Android userspace boot while
+   keeping userdata/metadata read-only until recovery is fully proven.
 5. Revisit SukiSU Nova mainline integration after the bring-up stabilizes
    (find the early built-in KSU failure and retest with zero-write image).
 
